@@ -11,6 +11,7 @@ import (
 var ErrDailyQuota = errors.New("daily task quota reached")
 
 type TaskOptions struct {
+	ReviewPlan bool
 	RequestID  string
 	DailyLimit int
 }

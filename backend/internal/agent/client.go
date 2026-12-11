@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"reflect"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -24,14 +25,22 @@ type Client struct {
 
 func (a *Client) Execute(ctx context.Context, job repository.Job) repository.Completion {
 	input := struct {
-		Query string `json:"query"`
-		Mode  string `json:"mode"`
-		Fresh bool   `json:"fresh"`
-	}{job.Task.Query, job.Task.Mode, job.Fresh}
+		Query string            `json:"query"`
+		Mode  string            `json:"mode"`
+		Fresh bool              `json:"fresh"`
+		Phase string            `json:"phase,omitempty"`
+		Plan  *model.SearchPlan `json:"plan,omitempty"`
+	}{job.Task.Query, job.Task.Mode, job.Fresh, job.Phase, job.Plan}
 	body, _ := json.Marshal(input)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, a.URL, bytes.NewReader(body))
 	if err != nil {
 		return repository.Completion{Code: "upstream_config", Message: "研究服务地址配置错误"}
+	}
+	// Older Python services ignore unknown JSON fields on /research. A
+	// dedicated route makes mixed deployments fail before any paid search.
+	if job.Phase != "" {
+		req.URL.Path = strings.TrimRight(req.URL.Path, "/") + "/review"
+		req.URL.RawPath = ""
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Task-ID", job.Task.ID)
@@ -96,8 +105,24 @@ func decodeReply(status int, raw []byte, job repository.Job) repository.Completi
 		Usage *model.Usage     `json:"usage"`
 		Runs  []model.AgentRun `json:"runs"`
 	}
-	if json.Unmarshal(raw, &output) != nil || strings.TrimSpace(output.Result) == "" || (output.Mode != "" && output.Mode != job.Task.Mode) || !validRuns(output.Runs) || !output.Usage.Valid() {
+	if json.Unmarshal(raw, &output) != nil || (output.Mode != "" && output.Mode != job.Task.Mode) || !validRuns(output.Runs) || !output.Usage.Valid() {
 		return repository.Completion{Code: "invalid_result", Message: "研究服务返回无效结果"}
+	}
+	if job.Phase == "plan" {
+		var plan model.SearchPlan
+		if json.Unmarshal(output.Plan, &plan) != nil || plan.Normalize() != nil || strings.TrimSpace(output.Result) != "" || len(output.Search) > 0 {
+			return repository.Completion{Code: "invalid_result", Message: "规划阶段需要有效的计划"}
+		}
+		return repository.Completion{Plan: &plan, Runs: output.Runs, Usage: output.Usage, Messages: output.Messages}
+	}
+	if job.Phase == "resume" {
+		var received model.SearchPlan
+		if json.Unmarshal(output.Plan, &received) != nil || received.Normalize() != nil || !reflect.DeepEqual(&received, job.Plan) {
+			return repository.Completion{Code: "invalid_result", Message: "报告中的计划与已批准版本不一致"}
+		}
+	}
+	if strings.TrimSpace(output.Result) == "" {
+		return repository.Completion{Code: "invalid_result", Message: "研究报告为空"}
 	}
 	output.Mode = job.Task.Mode
 	return repository.Completion{Report: &output.Report, Runs: output.Runs, Usage: output.Usage}

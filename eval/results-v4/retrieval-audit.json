@@ -1,0 +1,41 @@
+{
+  "unit": "gold point within case, unweighted diagnostic; missing required sources measured over actual search hits",
+  "arms": {
+    "legacy_multi": {
+      "attempts": 18,
+      "eligible_points": 62,
+      "all_required_documents_retrieved": 55,
+      "missed_by_both_with_all_documents": 25,
+      "missed_by_both_without_all_documents": 0,
+      "disputed_after_delivery": 2,
+      "lost_to_failed_trials": 7
+    },
+    "single": {
+      "attempts": 18,
+      "eligible_points": 62,
+      "all_required_documents_retrieved": 58,
+      "missed_by_both_with_all_documents": 14,
+      "missed_by_both_without_all_documents": 4,
+      "disputed_after_delivery": 2,
+      "lost_to_failed_trials": 0
+    },
+    "new_multi": {
+      "attempts": 18,
+      "eligible_points": 62,
+      "all_required_documents_retrieved": 60,
+      "missed_by_both_with_all_documents": 14,
+      "missed_by_both_without_all_documents": 2,
+      "disputed_after_delivery": 2,
+      "lost_to_failed_trials": 0
+    },
+    "strong_single": {
+      "attempts": 18,
+      "eligible_points": 62,
+      "all_required_documents_retrieved": 62,
+      "missed_by_both_with_all_documents": 12,
+      "missed_by_both_without_all_documents": 0,
+      "disputed_after_delivery": 2,
+      "lost_to_failed_trials": 0
+    }
+  }
+}

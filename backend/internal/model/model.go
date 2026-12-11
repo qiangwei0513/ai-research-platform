@@ -13,6 +13,7 @@ type User struct {
 }
 
 type Task struct {
+	ReviewPlan         bool       `json:"review_plan,omitempty"`
 	ID                 string     `json:"id"`
 	UserID             string     `json:"-"`
 	Query              string     `json:"query"`
@@ -50,8 +51,9 @@ type AgentRun struct {
 }
 
 type Report struct {
-	Result string          `json:"result"`
-	Mode   string          `json:"mode"`
-	Plan   json.RawMessage `json:"plan,omitempty"`
-	Search json.RawMessage `json:"search,omitempty"`
+	Messages []json.RawMessage `json:"messages,omitempty"`
+	Result   string            `json:"result"`
+	Mode     string            `json:"mode"`
+	Plan     json.RawMessage   `json:"plan,omitempty"`
+	Search   json.RawMessage   `json:"search,omitempty"`
 }

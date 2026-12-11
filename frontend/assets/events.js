@@ -117,6 +117,7 @@ const TaskProgress = (() => {
     target.replaceChildren();
     target.hidden = false;
     const steps = task.mode === "chat" ? [["chat", "生成回答"]] : [["planner", "规划问题"], ["search", "检索资料"], ["writer", "撰写报告"]];
+    if (task.review_plan && task.mode === "research") steps.splice(1, 0, ["review", "确认研究计划"]);
     const current = steps.findIndex(([stage]) => stage === progress?.stage);
     for (const [index, [stage, label]] of steps.entries()) {
       const item = document.createElement("li");
@@ -127,6 +128,10 @@ const TaskProgress = (() => {
         status = progress.completed === progress.total ? "done" : "active";
       }
       if (task.status === "queued") { detail = "等待执行"; status = "pending"; }
+      if (task.status === "awaiting_review") {
+        if (stage === "planner") { detail="已完成"; status="done"; }
+        if (stage === "review") { detail="等待你的决定"; status="active"; }
+      }
       if (TaskEvents.terminal(task.status) && task.status !== "succeeded" && status !== "done") { detail = task.status === "cancelled" ? "已停止" : "未完成"; status = "pending"; }
       item.className = `progress-step ${status}`;
       const title = document.createElement("strong"), text = document.createElement("span");

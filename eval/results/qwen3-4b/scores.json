@@ -1,0 +1,306 @@
+{
+  "rater_count": 2,
+  "attempts": 48,
+  "case_count": 12,
+  "complete_token_attempts": 48,
+  "arms": {
+    "single": {
+      "completion": 1,
+      "seconds": 14.148333,
+      "searches": 1.291667,
+      "model_calls": 3.166667,
+      "tokens": 2267.625,
+      "coverage_all": 0.652778,
+      "support_completed": 0.766337
+    },
+    "multi": {
+      "completion": 1,
+      "seconds": 51.430708,
+      "searches": 2.791667,
+      "model_calls": 7.75,
+      "tokens": 6111.916667,
+      "coverage_all": 0.5625,
+      "support_completed": 0.66891
+    }
+  },
+  "per_case": [
+    {
+      "case_id": "C01",
+      "single": {
+        "completion": 1,
+        "seconds": 14.091,
+        "searches": 1.5,
+        "model_calls": 3,
+        "tokens": 2296,
+        "coverage_all": 0.5,
+        "support_completed": 1.0
+      },
+      "multi": {
+        "completion": 1,
+        "seconds": 46.5065,
+        "searches": 2.5,
+        "model_calls": 7.5,
+        "tokens": 5982,
+        "coverage_all": 0.5,
+        "support_completed": 0.7
+      }
+    },
+    {
+      "case_id": "C02",
+      "single": {
+        "completion": 1,
+        "seconds": 11.2515,
+        "searches": 1,
+        "model_calls": 3,
+        "tokens": 1931.5,
+        "coverage_all": 0.666667,
+        "support_completed": 0.733334
+      },
+      "multi": {
+        "completion": 1,
+        "seconds": 47.9615,
+        "searches": 3,
+        "model_calls": 8,
+        "tokens": 6309,
+        "coverage_all": 0.5,
+        "support_completed": 0.64881
+      }
+    },
+    {
+      "case_id": "C03",
+      "single": {
+        "completion": 1,
+        "seconds": 17.4785,
+        "searches": 1,
+        "model_calls": 3,
+        "tokens": 2179,
+        "coverage_all": 0.333334,
+        "support_completed": 0.6132
+      },
+      "multi": {
+        "completion": 1,
+        "seconds": 69.2035,
+        "searches": 3,
+        "model_calls": 8,
+        "tokens": 7029.5,
+        "coverage_all": 0.166666,
+        "support_completed": 0.570512
+      }
+    },
+    {
+      "case_id": "C04",
+      "single": {
+        "completion": 1,
+        "seconds": 14.89,
+        "searches": 1,
+        "model_calls": 3,
+        "tokens": 1935.5,
+        "coverage_all": 0.666667,
+        "support_completed": 0.964286
+      },
+      "multi": {
+        "completion": 1,
+        "seconds": 51.5315,
+        "searches": 3,
+        "model_calls": 8,
+        "tokens": 6290,
+        "coverage_all": 0.666667,
+        "support_completed": 0.864583
+      }
+    },
+    {
+      "case_id": "C05",
+      "single": {
+        "completion": 1,
+        "seconds": 13.396,
+        "searches": 1,
+        "model_calls": 3,
+        "tokens": 2003.5,
+        "coverage_all": 1.0,
+        "support_completed": 0.866667
+      },
+      "multi": {
+        "completion": 1,
+        "seconds": 56.542,
+        "searches": 3,
+        "model_calls": 8,
+        "tokens": 6363.5,
+        "coverage_all": 0.666667,
+        "support_completed": 0.677083
+      }
+    },
+    {
+      "case_id": "C06",
+      "single": {
+        "completion": 1,
+        "seconds": 12.0175,
+        "searches": 1,
+        "model_calls": 3,
+        "tokens": 1953,
+        "coverage_all": 0.333333,
+        "support_completed": 0.5625
+      },
+      "multi": {
+        "completion": 1,
+        "seconds": 39.7545,
+        "searches": 2.5,
+        "model_calls": 7,
+        "tokens": 5231,
+        "coverage_all": 0.333333,
+        "support_completed": 0.65625
+      }
+    },
+    {
+      "case_id": "W01",
+      "single": {
+        "completion": 1,
+        "seconds": 10.0975,
+        "searches": 1,
+        "model_calls": 3,
+        "tokens": 1870,
+        "coverage_all": 0.5,
+        "support_completed": 0.591071
+      },
+      "multi": {
+        "completion": 1,
+        "seconds": 47.8355,
+        "searches": 3,
+        "model_calls": 8,
+        "tokens": 6224,
+        "coverage_all": 0.583333,
+        "support_completed": 0.746032
+      }
+    },
+    {
+      "case_id": "W02",
+      "single": {
+        "completion": 1,
+        "seconds": 11.977,
+        "searches": 1,
+        "model_calls": 3,
+        "tokens": 1899,
+        "coverage_all": 1.0,
+        "support_completed": 0.866071
+      },
+      "multi": {
+        "completion": 1,
+        "seconds": 54.2245,
+        "searches": 3,
+        "model_calls": 8,
+        "tokens": 6238,
+        "coverage_all": 0.5,
+        "support_completed": 0.555555
+      }
+    },
+    {
+      "case_id": "W03",
+      "single": {
+        "completion": 1,
+        "seconds": 17.6975,
+        "searches": 2,
+        "model_calls": 4,
+        "tokens": 3305,
+        "coverage_all": 0.666667,
+        "support_completed": 0.65873
+      },
+      "multi": {
+        "completion": 1,
+        "seconds": 54.4295,
+        "searches": 2,
+        "model_calls": 7,
+        "tokens": 5199,
+        "coverage_all": 0.666667,
+        "support_completed": 0.706349
+      }
+    },
+    {
+      "case_id": "W04",
+      "single": {
+        "completion": 1,
+        "seconds": 13.383,
+        "searches": 1,
+        "model_calls": 3,
+        "tokens": 1974.5,
+        "coverage_all": 0.666667,
+        "support_completed": 0.833036
+      },
+      "multi": {
+        "completion": 1,
+        "seconds": 46.1195,
+        "searches": 2.5,
+        "model_calls": 7.5,
+        "tokens": 5701,
+        "coverage_all": 0.833333,
+        "support_completed": 0.721185
+      }
+    },
+    {
+      "case_id": "W05",
+      "single": {
+        "completion": 1,
+        "seconds": 13.481,
+        "searches": 1,
+        "model_calls": 3,
+        "tokens": 1999.5,
+        "coverage_all": 0.5,
+        "support_completed": 0.733334
+      },
+      "multi": {
+        "completion": 1,
+        "seconds": 53.333,
+        "searches": 3,
+        "model_calls": 8,
+        "tokens": 6478.5,
+        "coverage_all": 0.333334,
+        "support_completed": 0.482143
+      }
+    },
+    {
+      "case_id": "W06",
+      "single": {
+        "completion": 1,
+        "seconds": 20.0195,
+        "searches": 3,
+        "model_calls": 4,
+        "tokens": 3865,
+        "coverage_all": 1.0,
+        "support_completed": 0.77381
+      },
+      "multi": {
+        "completion": 1,
+        "seconds": 49.727,
+        "searches": 3,
+        "model_calls": 8,
+        "tokens": 6297.5,
+        "coverage_all": 1.0,
+        "support_completed": 0.698412
+      }
+    }
+  ],
+  "denominators": {
+    "single": {
+      "attempts": 24,
+      "completed": 24,
+      "attempts_with_complete_tokens": 24,
+      "cases_with_complete_tokens": 12,
+      "cases_for_coverage": 12,
+      "reports_with_scorable_claims": 24,
+      "cases_with_scorable_claims": 12
+    },
+    "multi": {
+      "attempts": 24,
+      "completed": 24,
+      "attempts_with_complete_tokens": 24,
+      "cases_with_complete_tokens": 12,
+      "cases_for_coverage": 12,
+      "reports_with_scorable_claims": 24,
+      "cases_with_scorable_claims": 12
+    }
+  },
+  "paired_case_coverage": {
+    "mean_delta_multi_minus_single": -0.090278,
+    "multi_wins": 2,
+    "ties": 5,
+    "single_wins": 5
+  }
+}

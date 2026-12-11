@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "data_hashes": {
+    "cases.jsonl": "d40653fac3be07feabc614ef55f0eb196eaf4af438a4560894353383ce5cb48c",
+    "corpus.jsonl": "3234e4b23b130836fc1c34f8b791042694ffa6072ccf9533d353a7f44166d602",
+    "gold.jsonl": "c1471a45244ee32230cae65af238e748fa76f75af2c061eb550385a73b86be01"
+  },
+  "artifacts": {
+    "public/reports.jsonl": "fea01db14b13444f30c1de1bcc5ea25d482b54ebac5bc4e2515304abae254f85",
+    "public/reference.jsonl": "a9caff81c8fd26f5cc2d73e90ddf756b0175243434f975cdbefbad1bbd5b8335",
+    "private/blind-key.jsonl": "e55ad302c79c6f55517f6551e400043fafbc3d9ec3af20fd0cda7011e295f1b7"
+  },
+  "conditions": {
+    "schema_version": 1,
+    "report_instruction": "报告写作要求：每节用一至两句，内容具体，避免重复；每节建议不超过 120 个汉字。",
+    "sdk": "0.23.1",
+    "model": "qwen3:4b-instruct-2507-q4_K_M",
+    "api": "chat_completions",
+    "provider_host": "127.0.0.1",
+    "cases_sha256": "d40653fac3be07feabc614ef55f0eb196eaf4af438a4560894353383ce5cb48c",
+    "corpus_sha256": "3234e4b23b130836fc1c34f8b791042694ffa6072ccf9533d353a7f44166d602",
+    "cases": [
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "W01",
+      "W02",
+      "W03",
+      "W04",
+      "W05",
+      "W06"
+    ],
+    "repeats": 2,
+    "model_call_cap": 12,
+    "output_tokens_per_call_cap": 1024,
+    "wall_clock_cap_s": 300,
+    "query_cap": 3,
+    "hits_per_query": 3,
+    "hitl": false
+  },
+  "runs": {
+    "legacy": {
+      "code_sha256": "a052e957197b42a263f9d0e3482394843d8322a80b64f7be792326d86cc1e91c",
+      "parallel": 1,
+      "order_seed": 20261211,
+      "manifest_sha256": "6605426f6c55909de1a251109f09548bbfa8948621dae3a983e96820911d1e7a",
+      "raw_sha256": "7beb37ca65e90408337cd94da8970cd2aaa358c8c5b412b3910b8b329e963b4b"
+    },
+    "new": {
+      "code_sha256": "2914a1f6b3f3f43a84a57f69722887e9498235a70cb766b2986eba35baa86181",
+      "parallel": 1,
+      "order_seed": 20261211,
+      "manifest_sha256": "8639ac713e39d766d46aae47238b79d449c205d0fd97c7eb66f58680eefddabb",
+      "raw_sha256": "e330f76c3d5c6a34022977adc0e16bfa58886ecc70c678a3a4325ac902dd693b"
+    }
+  }
+}

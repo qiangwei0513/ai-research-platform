@@ -2,9 +2,17 @@
 
 这是基于 V0～V9 业务实现整理的学习项目：Go / Gin 负责 API、用户、数据和后台任务，Python / OpenAI Agents SDK 负责问答与研究，原生 JavaScript 负责网页交互。
 
-当前保留注册登录、研究与问答、MySQL 持久化、Redis 缓存、异步 Worker、取消与恢复、SSE 进度、用量与监控。学习版移除了测试、CI、评估脚本、演示脚本、生产部署工具和镜像归档，保留完整业务实现与必要运行配置。
+当前保留注册登录、研究与问答、MySQL 持久化、Redis 缓存、异步 Worker、取消与恢复、SSE 进度、用量与监控。上游学习版移除了测试、CI、评估脚本、演示脚本、生产部署工具和镜像归档。本分支新增的课程测试、评估和演示入口见[第十四题说明书](docs/topic14/说明书.md)。
 
 原规划的工程功能已实现。此前真实评估中 20 题有 17 题生成报告、15 题通过机械检查，仍有报告质量改进空间；最后一轮公网浏览器和生产重启复核尚未完成。学习版不表示具备生产高可用或百分之百正确的回答。
+
+## 第十四题审核入口
+
+本分支新增可选 v4，由规划、正面证据分析、反证核查、撰稿四个模型角色协作。[写作流程与协议](docs/topic14/v4-写作流程设计.md)说明设计，[18 道新题的四组实验](docs/topic14/v4-独立实验.md)对照原单 Agent、增强单 Agent 和 v3。[离线报告对照页](docs/topic14/v4-四组报告对照.html)可逐题核对原文与评分。
+
+独立实验中，v4 对普通单 Agent 的覆盖率提升 3.47 个百分点，较增强单 Agent 低 4.40 个百分点。查看[后续 v4.1 修复与回放](docs/topic14/v4.1-修复回放.md)，或运行 `bash scripts/run_review_demo.sh v4.1` 试用新检查。[v4.1 与两种单 Agent 的同题复评](docs/topic14/v4.1-单多Agent对比.md)使用已见题集，单独归档。
+
+默认 v3 使用独立事实编辑。可读此前的[实验与选择建议](docs/topic14/v3-最终报告.md)，再打开[四组报告离线对照页](docs/topic14/四组报告对照.html)查阅成稿、引用和评语。[最终版写作流程](docs/topic14/v3-写作流程.md)说明角色分工；[第一次改造](docs/topic14/v2-实验结果.md)保留了效果不佳的实验。[运行说明书](docs/topic14/说明书.md)提供演示和测试命令。
 
 ## 先看哪里
 
@@ -17,7 +25,7 @@
 | 3 | [service/tasks.go](backend/internal/service/tasks.go) → [research/cache.py](agent-service/research/cache.py) | 缓存键、TTL、回源、一致性；两处缓存分别缓存什么 |
 | 4 | [async_tasks.go](backend/internal/handler/async_tasks.go) → [jobs.go](backend/internal/repository/jobs.go) → [service/worker.go](backend/internal/service/worker.go) | 状态机、outbox、Redis Streams、幂等、租约、重试与取消 |
 | 5 | [handler/events.go](backend/internal/handler/events.go) → [events.js](frontend/assets/events.js) | 持久化事件、SSE、游标补发与前端恢复 |
-| 6 | [workflow.py](agent-service/research/workflow.py) → [searcher.py](agent-service/research/searcher.py) → [writer_agent.py](agent-service/research/writer_agent.py) | Planner → 并行搜索 → Writer、结构化输出与引用校验 |
+| 6 | [workflow.py](agent-service/research/workflow.py) → [searcher.py](agent-service/research/searcher.py) → [writer_agent.py](agent-service/research/writer_agent.py) | Planner → 并行检索 → Evidence Analyst → Writer → Factual Editor、结构化输出与引用校验 |
 | 7 | [limits.go](backend/limits.go) → [observability.go](backend/internal/repository/observability.go) → [telemetry.py](agent-service/research/telemetry.py) | 并发、日额度、关联日志、指标和用量边界 |
 
 详细阅读路线和 V3～V9 面试资料保存在项目旁边的 `/Users/luananwei/web/项目文档`，从 `00-代码学习路线.md` 开始。模块索引见 [Go 后端](backend/README.md)、[Python Agent](agent-service/README.md)、[前端](frontend/README.md)。
@@ -122,3 +130,12 @@ curl http://127.0.0.1:8080/health
 - 报告目前基于搜索片段，URL 校验不代表结论已被逐句证实。
 
 学习期先吃透现有调用链与失败分支，再考虑扩展功能。生产服务器与本地学习副本是独立的，本次本地清理没有改动服务器。
+
+## 第十四题 · 多 Agent 协作调研报告
+
+本分支提供可选的检索计划审批、角色消息追踪及固定资料的单／多 Agent 对照实验。普通问答和未启用审批的研究仍可按原方式运行。
+
+- [方案与题目验收对照](docs/topic14/方案.md)
+- [运行、演示与审核说明书](docs/topic14/说明书.md)
+- [实际运行结果与局限](docs/topic14/实验结果.md)、[离线报告对照页](docs/topic14/报告对照.html)
+- [消息协议](docs/agent-protocol.md)、[人工介入接口](docs/human-review.md)、[12 题测试集](eval/README.md)

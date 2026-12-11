@@ -37,6 +37,8 @@ function updateInput() {
 
 function updateMode() {
   const research = currentMode() === "research";
+  $("review-option").hidden = !research;
+  $("review-plan").disabled = state.busy || !research || !Account.currentUser();
   $("submit-label").textContent = research ? "生成研究报告" : "发送问题";
   $("mode-description").textContent = research
     ? "规划搜索，交叉整理资料，生成带来源的报告。"
@@ -58,6 +60,7 @@ function setBusy(busy) {
   $("mode-switch").disabled = busy;
   $("submit-button").disabled = busy;
   $("fresh-search").disabled = busy;
+  $("review-plan").disabled = busy || currentMode()!=="research" || !Account.currentUser();
   Account.setBusy(busy);
   document.querySelectorAll("[data-example]").forEach((button) => { button.disabled = busy; });
   if (busy) $("submit-label").textContent = state.mode === "research" ? "正在研究…" : "正在回答…";
@@ -81,7 +84,7 @@ function formatElapsed(milliseconds) {
 }
 
 function safeURL(value) {
-  if (typeof value !== "string") return null;
+  if (typeof value !== "string" || !/^https?:\/\//i.test(value) || /[\s<>\\\u0000-\u001f\u007f]/u.test(value)) return null;
   try {
     const url = new URL(value);
     if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) return null;
@@ -152,33 +155,273 @@ function renderPlan(data) {
   });
 }
 
-function renderSources(sources) {
-  const panel = $("panel-sources");
-  panel.replaceChildren(element("p", "source-intro", "以下为搜索返回的来源与片段。点击标题可以前往原始网页，核对完整内容。"));
-  sources.forEach((source, index) => {
-    const card = element("article", "source-card");
-    const content = element("div");
-    const heading = element("h3");
-    const url = safeURL(source.url);
-    const title = typeof source.title === "string" && source.title.trim() ? source.title : `来源 ${index + 1}`;
+// Numbering mirrors prepare_sources in research/writer_agent.py. Link safety is
+// checked separately: hiding a link must never shift later citation numbers.
+function writerSourceRows(sources) {
+  const trim = value => value.replace(/^[\p{White_Space}\u001c-\u001f]+|[\p{White_Space}\u001c-\u001f]+$/gu, "");
+  let numbered = 0;
+  return sources.map(source => {
+    const address = typeof source.url === "string" ? trim(source.url) : "";
+    const raw = Array.isArray(source.snippets)
+      ? source.snippets.filter(v => typeof v === "string").map(trim).filter(Boolean) : [];
+    const hasNetloc = /^https?:\/\/[^/?#]+/i.test(address.replace(/^[\u0000-\u0020]+/, ""));
+    const eligible = numbered < 9 && hasNetloc && !/[\p{White_Space}\u001c-\u001f<>]/u.test(address) && raw.length;
+    return {source, address, raw, id: eligible ? ++numbered : null,
+      snippets: eligible ? raw.slice(0, 2).map(v => Array.from(v).slice(0, 900).join("")) : [], quotes: []};
+  });
+}
+
+const editorSectionNames = new Map([
+  ["conclusion", "结论"], ["analysis", "分析"], ["applicability", "适用条件"], ["limitations", "局限与资料缺口"]
+]);
+
+// This receipt describes changes applied by the server. Only label a proof as
+// an original quote if it matches the numbered, bounded source in this result.
+function renderEditorReview(review, sources) {
+  const panel = element("section", "editor-review");
+  panel.append(element("h3", "", "事实编辑复核"));
+  const edits = Array.isArray(review.edits) ? review.edits : null;
+  const rejected = Number.isInteger(review.rejected) && review.rejected >= 0 ? review.rejected : null;
+  const reviewed = review.status === "reviewed", unavailable = review.status === "unavailable";
+  panel.append(element("p", "editor-status", reviewed ? "编辑已完成复核。" : unavailable ? "编辑未能完成复核，保留撰写者的初稿。" : "无法确认此次编辑状态。"));
+  if (!reviewed && !unavailable) return panel;
+  panel.append(element("p", "", `记录采用 ${edits?.length ?? "未知"} 项修改，拒绝 ${rejected ?? "未知"} 项。`));
+  if (!edits || rejected === null) panel.append(element("p", "", "复核记录不完整。"));
+  if (!reviewed) return panel;
+  if (edits?.length === 0) panel.append(element("p", "", "没有已采用的节修改，成稿沿用初稿。"));
+  const indexed = new Map(writerSourceRows(sources).filter(r => r.id).map(r => [r.id, r]));
+  for (const edit of (edits || []).slice(0, 4)) {
+    if (!edit || !editorSectionNames.has(edit.section)) { panel.append(element("p", "", "有一项修改缺少可识别的章节。")); continue; }
+    const item = element("details", "editor-change");
+    item.append(element("summary", "", editorSectionNames.get(edit.section) + " · 查看修改前后与依据"));
+    const prior = review.prior_sections?.[edit.section];
+    const passage = (label, text) => {
+      item.append(element("h4", "", label), element("p", "editor-passage", typeof text === "string" && text.trim() ? text : "此项内容未保存。"));
+    };
+    passage("修改前", prior?.text);
+    if (Array.isArray(prior?.source_ids))
+      item.append(element("p", "editor-meta", "初稿引用编号　" + (prior.source_ids.filter(Number.isInteger).join("、") || "无")));
+    passage("修改后", edit.replacement);
+    if (typeof edit.expression === "string" && edit.expression.trim())
+      item.append(element("p", "editor-expression", "核算表达式　" + edit.expression));
+    const proofs = Array.isArray(edit.proofs) ? edit.proofs : [];
+    let unmatched = 0;
+    item.append(element("h4", "", "修改依据"));
+    for (const proof of proofs.slice(0, 8)) {
+      const row = indexed.get(proof?.source_id), quote = typeof proof?.quote === "string" ? proof.quote.trim() : "";
+      const size = Array.from(quote).length;
+      if (!row || size < 2 || size > 280 || !row.snippets.some(s => s.includes(quote))) { unmatched++; continue; }
+      item.append(element("p", "editor-meta", `来源 ${row.id} · ${typeof row.source.title === "string" ? row.source.title : "未提供标题"}`),
+        element("blockquote", "evidence-quote editor-proof", quote));
+    }
+    unmatched += Math.max(0, proofs.length - 8);
+    if (unmatched) item.append(element("p", "editor-warning", `${unmatched} 条依据无法按当前来源核对，未展示为原文。`));
+    if (!proofs.length) item.append(element("p", "editor-warning", "没有保存可核对的修改依据。"));
+    panel.append(item);
+  }
+  if (edits?.length > 4) panel.append(element("p", "editor-warning", "修改记录超出可识别的四个章节。"));
+  if (edits?.length) panel.append(element("p", "editor-meta", "原文匹配仅核对出处。适用条件与推断仍需结合报告判断。"));
+  return panel;
+}
+
+// The two memos are independent inputs to the Composer. Resolve sentence IDs
+// against the same bounded snippets and source numbering used for the report.
+function renderTeamEvidence(team, sources) {
+  const panel = element("section", "editor-review team-evidence");
+  panel.append(element("h3", "", "团队核证"),
+    element("p", "", "撰稿前，两个角色分别阅读同一组资料，独立提交答题意见和反证意见。成稿可能采用或舍弃这些建议。"),
+    element("p", "editor-meta", "每条引文均按编号在本次检索片段中定位。原文是否支持该项判断、计算条件是否适用，仍需结合上下文核对。"));
+  const rows = new Map(writerSourceRows(sources).filter(r => r.id).map(r => [r.id, r]));
+  const passages = new Map();
+  const text = v => typeof v === "string" && v.trim().length > 0;
+  for (const p of Array.isArray(team.passages) ? team.passages : []) {
+    if (!Number.isSafeInteger(p?.id) || p.id < 1) continue;
+    const row = rows.get(p.source_id);
+    // Ambiguous IDs must not be silently resolved to one of the competing rows.
+    if (passages.has(p.id) || !row || !text(p.quote) || !row.snippets.some(s => s.includes(p.quote))) {
+      passages.set(p.id, null);
+    } else {
+      passages.set(p.id, {row, quote:p.quote});
+    }
+  }
+  function appendQuote(parent, row, quote, prefix) {
+    const title = text(row.source.title) ? row.source.title : "未提供标题";
+    parent.append(element("p", "editor-meta", prefix + "来源 " + row.id + " · " + title),
+      element("blockquote", "evidence-quote team-quote", quote));
+  }
+  // Compare only uniquely paired questions with traceable excerpts. A difference
+  // merits attention, never an automatic choice between two model answers.
+  const uniquePoints = memo => {
+    const byPoint = new Map();
+    if (memo?.available !== true || !Array.isArray(memo.findings)) return byPoint;
+    for (const f of memo.findings.slice(0, 8)) {
+      if (!text(f?.point) || !text(f.answer) || !Array.isArray(f.evidence_ids) ||
+          !f.evidence_ids.length || !f.evidence_ids.every(id => passages.get(id))) continue;
+      const key = f.point.normalize("NFKC").replace(/[?。\s]/gu, "");
+      if (key) byPoint.set(key, byPoint.has(key) ? null : f);
+    }
+    return byPoint;
+  };
+  const quantity = answer => {
+    const hits = [...answer.normalize("NFKC").matchAll(/([+-]?\d+(?:\.\d+)?)\s*(分钟|小时|公里|毫升|千克|千米|元|人|份|片|条|次|个|件|张|户|种|组|票|瓶|杯|天|日|米|升|%)/gu)];
+    return hits.length === 1 && Number.isFinite(Number(hits[0][1])) ? hits[0] : null;
+  };
+  const counter = uniquePoints(team.checks);
+  for (const [key, lead] of uniquePoints(team.answers)) {
+    const check = counter.get(key);
+    if (!lead || !check) continue;
+    const a = quantity(lead.answer), b = quantity(check.answer);
+    if (!a || !b || a[2] !== b[2] || Number(a[1]) === Number(b[1])) continue;
+    const warning = element("details", "editor-change team-discrepancy");
+    warning.append(element("summary", "", "数字待核对 · " + lead.point),
+      element("p", "editor-meta", "两份意见给出不同数字。请核对原文、统计口径与算式，两者都可能有误。"),
+      element("p", "", "答题意见　" + lead.answer), element("p", "", "反证意见　" + check.answer));
+    for (const id of new Set([...lead.evidence_ids, ...check.evidence_ids])) {
+      const p = passages.get(id);
+      appendQuote(warning, p.row, p.quote, `证据句 ${id} · `);
+    }
+    panel.append(warning);
+  }
+  for (const [key, label] of [["answers", "答题意见"], ["checks", "反证意见"]]) {
+    const memo = team[key], detail = element("details", "editor-change team-memo");
+    detail.append(element("summary", "", label));
+    panel.append(detail);
+    if (!memo || typeof memo.available !== "boolean" || !Array.isArray(memo.findings) || !Array.isArray(memo.calculations)) {
+      detail.append(element("p", "", "本份意见的记录不完整。"));
+      continue;
+    }
+    if (!memo.available) {
+      detail.append(element("p", "", "本次未取得该角色的意见。"));
+      continue;
+    }
+    if (!memo.findings.length && !memo.calculations.length) detail.append(element("p", "", "本份意见未保留建议或计算。"));
+    if (Number.isSafeInteger(memo.rejected) && memo.rejected > 0)
+      detail.append(element("p", "editor-meta", `有 ${memo.rejected} 项记录未通过输入校验。`));
+    for (const f of memo.findings.slice(0, 8)) {
+      if (!text(f?.point) || !text(f.answer)) { detail.append(element("p", "", "有一项建议缺少事项或回答。")); continue; }
+      const item = element("section", "team-finding");
+      item.append(element("h4", "", f.point), element("p", "editor-passage", f.answer));
+      const ids = Array.isArray(f.evidence_ids) ? [...new Set(f.evidence_ids)] : [];
+      if (!ids.length) item.append(element("p", "editor-meta", "此项未提供证据句编号。"));
+      for (const id of ids) {
+        const p = passages.get(id);
+        if (p) appendQuote(item, p.row, p.quote, `证据句 ${id} · `);
+        else item.append(element("p", "editor-meta", "有一条引用无法定位到当前来源中的原文。"));
+      }
+      detail.append(item);
+    }
+    for (const calc of memo.calculations.slice(0, 3)) {
+      const r = calc?.result, inputs = r?.sources;
+      if (r?.ok !== true || !text(r.formula) || !text(r.boundary) || !Array.isArray(inputs) || !inputs.length) {
+        detail.append(element("p", "", "有一项计算记录不完整。")); continue;
+      }
+      // The receipt stores the source number as a string and snippet_index is zero-based.
+      const bound = inputs.map(input => {
+        const row = typeof input?.source_id === "string" && /^[1-9]\d*$/.test(input.source_id) ? rows.get(Number(input.source_id)) : null;
+        if (!row || !text(input.quote) || !Number.isInteger(input.snippet_index) || !row.snippets[input.snippet_index]?.includes(input.quote)) return null;
+        return {row, quote:input.quote};
+      });
+      if (bound.some(x => !x)) {
+        detail.append(element("p", "editor-meta", "有一项计算的输入无法定位到当前来源，未展示算式。")); continue;
+      }
+      const item = element("section", "team-calculation");
+      item.append(element("h4", "", "计算记录"), element("p", "editor-passage", r.formula),
+        element("h4", "", "计算适用条件"), element("p", "", r.boundary));
+      for (const {row, quote} of bound) appendQuote(item, row, quote, "计算输入 · ");
+      detail.append(item);
+    }
+  }
+  const delivery = team.delivery;
+  if (delivery && Array.isArray(delivery.added_passage_ids)) {
+    const inserted = delivery.added_passage_ids.filter(id => passages.get(id));
+    const desc = [];
+    if (inserted.length) desc.push("分析中补入原句 " + inserted.join("、"));
+    if (delivery.verified_range === true) desc.push("结论采用了有出处的区间计算");
+    if (desc.length) panel.append(element("p", "editor-meta", "交付复核　" + desc.join("，") + "。"));
+  }
+  const audit = team.composition;
+  if (audit && typeof audit.retried === "boolean" && ["first", "revision"].includes(audit.selected)
+      && Array.isArray(audit.initial_problems) && Array.isArray(audit.repaired_sections)) {
+    const section = element("details", "editor-change team-composition");
+    const outcome = audit.selected === "revision" ? "采用修订稿"
+      : audit.retried ? "已请求修订，保留初稿" : "未请求修订";
+    section.append(element("summary", "", "成稿检查 · " + outcome));
+    const problems = audit.initial_problems.filter(text);
+    if (problems.length) {
+      section.append(element("p", "editor-meta", "初稿检查提示，供对照成稿和来源复核"));
+      const list = element("ul");
+      const labels = {conclusion:"结论", analysis:"分析", applicability:"适用条件", limitations:"局限与资料缺口"};
+      for (const problem of problems.slice(0, 20)) {
+        const description = problem.replace(/^(conclusion|analysis|applicability|limitations)\b/, key => labels[key]);
+        list.append(element("li", "", description));
+      }
+      section.append(list);
+    } else {
+      section.append(element("p", "", "初稿未触发格式、算式或遗漏来源提示。"));
+    }
+    const sections = {conclusion:"结论", analysis:"分析"};
+    const repaired = [...new Set(audit.repaired_sections)]
+      .filter(key => Object.hasOwn(sections, key)).map(key => sections[key]);
+    if (repaired.length) section.append(element("p", "", "以下章节采用了分析员带出处的答复：" + repaired.join("、") + "。"));
+    section.append(element("p", "editor-meta", "检查无法判定所有事实与引用是否相符，请以原文为准。"));
+    panel.append(section);
+  }
+  return panel;
+}
+
+function renderSources(sources, review) {
+  const panel = $("panel-sources"), rows = writerSourceRows(sources);
+  panel.replaceChildren();
+  const ledger = review && Array.isArray(review.records) ? review : null;
+  let unverified = 0;
+  if (ledger) {
+    const indexed = new Map(rows.filter(r => r.id).map(r => [r.id, r]));
+    for (const item of ledger.records) {
+      const row = indexed.get(item?.source_id), quote = item?.quote;
+      if (!row || typeof quote !== "string" || !quote.trim() || !row.snippets.some(s => s.includes(quote))) {
+        unverified++;
+      } else if (!row.quotes.includes(quote)) row.quotes.push(quote);
+    }
+    const count = rows.reduce((n, r) => n + r.quotes.length, 0);
+    const section = element("section", "evidence-review");
+    section.append(element("h3", "", `已核对出处的原文摘录 · ${count} 条`),
+      element("p", "", "可在下方按报告来源编号核对摘录。文字能在片段中找到，并不保证它支持报告的全部结论。"));
+    if (Array.isArray(ledger.facets) && ledger.facets.length) {
+      const details = element("details"), list = element("ul");
+      details.append(element("summary", "", "查看需要回答的问项"));
+      ledger.facets.filter(v => typeof v === "string").forEach(f => list.append(element("li", "", f)));
+      details.append(list); section.append(details);
+    }
+    if (ledger.fallback === true) section.append(element("p", "", "本次使用了原文回退规则。"));
+    if (Number.isInteger(ledger.rejected_records) && ledger.rejected_records > 0)
+      section.append(element("p", "", `分析阶段已丢弃 ${ledger.rejected_records} 条无效候选摘录。`));
+    if (unverified) section.append(element("p", "", `另有 ${unverified} 条记录无法与当前片段对应，未作为核对摘录展示。`));
+    panel.append(section);
+  } else {
+    panel.append(element("p", "source-intro", "以下为搜索返回的来源与片段。点击标题可以前往原始网页，核对完整内容。"));
+  }
+  const extras = element("details", "extra-hits");
+  const extraCount = rows.filter(row => row.id === null).length;
+  extras.append(element("summary", "", `查看未进入写作材料的检索结果 · ${extraCount} 条`));
+  for (const row of rows) {
+    const card = element("article", "source-card"), content = element("div"), heading = element("h3");
+    const url = safeURL(row.address), title = (typeof row.source.title === "string" && row.source.title.trim()) || "未提供来源标题";
     if (url) {
       const link = element("a", "source-link", title);
-      link.href = url.href;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      heading.append(link);
+      link.href = url.href; link.target = "_blank"; link.rel = "noopener noreferrer"; heading.append(link);
     } else heading.textContent = title;
     content.append(heading, element("p", "source-domain", url ? url.hostname : "来源地址不可用"));
-    const snippets = Array.isArray(source.snippets) ? source.snippets.filter((value) => typeof value === "string" && value.trim()) : [];
-    if (snippets.length) {
+    for (const quote of row.quotes) content.append(element("blockquote", "evidence-quote", quote));
+    if (row.raw.length && row.raw.some(snippet => !row.quotes.includes(snippet))) {
       const details = element("details");
-      details.append(element("summary", "", `查看搜索片段 · ${snippets.length} 条`));
-      snippets.forEach((snippet) => details.append(element("p", "", snippet)));
+      details.append(element("summary", "", `查看搜索片段 · ${row.raw.length} 条`));
+      row.raw.forEach(snippet => details.append(element("p", "", snippet)));
       content.append(details);
     }
-    card.append(element("span", "source-number", String(index + 1).padStart(2, "0")), content);
-    panel.append(card);
-  });
+    card.append(element("span", "source-number", row.id ? String(row.id).padStart(2, "0") : "—"), content);
+    (row.id ? panel : extras).append(card);
+  }
+  if (extraCount) panel.append(extras);
   if (!sources.length) panel.append(element("p", "source-intro", "本次响应没有独立的参考来源列表。"));
 }
 
@@ -202,7 +445,36 @@ function showResult(data, duration = Date.now() - state.startedAt) {
   $("panel-plan").replaceChildren();
   $("panel-sources").replaceChildren();
   if (hasPlan) renderPlan(data);
-  if (hasSources) renderSources(sources);
+  if (hasSources) renderSources(sources, data.search.evidence_review);
+  const editor = research && data.search?.editor_review;
+  const hasEditor = editor && typeof editor === "object" && !Array.isArray(editor);
+  const team = research && data.search?.team_evidence;
+  const hasTeam = team && typeof team === "object" && !Array.isArray(team);
+  const messages = Array.isArray(data.messages) ? data.messages.filter(m => m && typeof m === "object") : [];
+  $("tab-trace").hidden = !messages.length && !hasEditor && !hasTeam;
+  PlanReview.trace($("panel-trace"), messages);
+  if (hasEditor) $("panel-trace").prepend(renderEditorReview(editor, sources));
+  if (hasTeam) {
+    const teamPanel = renderTeamEvidence(team, sources);
+    $("panel-trace").prepend(teamPanel);
+    const flags = teamPanel.querySelectorAll(".team-discrepancy");
+    if (flags.length) {
+      const link = element("button", "secondary-button team-check-link", `两份意见有 ${flags.length} 处数字不同，查看原文并复核`);
+      link.type = "button";
+      link.addEventListener("click", () => {
+        selectTab("trace");
+        flags[0].open = true;
+        flags[0].querySelector("summary").focus();
+      });
+      $("panel-report").prepend(link);
+    }
+  }
+  if (hasSources && Array.isArray(data.search.evidence_review?.records) && !$("tab-trace").hidden) {
+    const evidenceLink = element("button", "secondary-button", "查看本次分析采用的原文摘录");
+    evidenceLink.type = "button";
+    evidenceLink.addEventListener("click", () => selectTab("sources", true));
+    $("panel-trace").prepend(evidenceLink);
+  }
   $("tab-plan").hidden = !hasPlan;
   $("tab-sources").hidden = !hasSources;
   $("tab-report").textContent = research ? "研究报告" : "回答内容";
@@ -252,6 +524,10 @@ async function submitResearch(event) {
     const body = { query, mode: state.mode, fresh: $("fresh-search").checked };
     const health = state.ownerId ? await Account.api("/health", { auth: "none" }) : null;
     if (health) Account.setEventSupport(health.task_events);
+    if (state.mode === "research" && $("review-plan").checked && state.ownerId) {
+      if (!health?.async_tasks) throw new Error("当前服务未启用异步任务，无法执行计划审批。");
+      body.review_plan = true;
+    }
     if (health?.async_tasks) {
       const fingerprint = JSON.stringify([state.ownerId, body]);
       if (pendingSubmission?.fingerprint !== fingerprint) {
@@ -296,6 +572,7 @@ function stopTaskWatch() {
   clearTimeout(taskWatchTimer);
   clearInterval(taskElapsedTimer);
   $("async-actions").hidden = true;
+  $("review-current-task").hidden = true;
 }
 
 async function watchTask(id, ticket) {
@@ -328,6 +605,13 @@ async function watchTask(id, ticket) {
 }
 
 function updateTaskWaiting(task) {
+  $("review-current-task").hidden = task.status !== "awaiting_review";
+  if (task.status === "awaiting_review") {
+    $("waiting-title").textContent = "研究计划等待你确认";
+    $("waiting-description").textContent = "尚未开始检索。你可以修改研究目标、检索词和理由。";
+    $("waiting-note").textContent = "计划保留 24 小时，稍后可从「我的历史」重新打开。";
+    return;
+  }
   $("elapsed").textContent = formatElapsed(Date.now() - new Date(task.started_at).getTime());
   $("waiting-title").textContent = task.status === "queued" ? "任务正在排队" : task.status === "succeeded" ? "正在读取已保存的报告" : "正在后台处理";
   $("waiting-description").textContent = `已开始 ${task.attempt || 0} / ${task.max_attempts || 3} 次执行。搜索计数包含已结束的成功、空结果或失败搜索。`;
@@ -380,6 +664,15 @@ async function cancelCurrentTask() {
   finally { $("cancel-current-task").disabled = false; }
 }
 
+$("review-current-task").addEventListener("click", () => {
+  const id = state.taskId;
+  if (id) PlanReview.open(id, () => {
+    if (id === state.taskId) {
+      clearTimeout(taskWatchTimer);
+      void pollTask(id, taskWatchVersion);
+    }
+  });
+});
 $("cancel-current-task").addEventListener("click", cancelCurrentTask);
 $("waiting-history").addEventListener("click", () => Account.openHistory());
 
@@ -531,6 +824,7 @@ window.addEventListener("offline", () => {
 $("shortcut-hint").textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ ↵" : "Ctrl ↵";
 Account.init({
   onNotice: notify,
+  onSessionChange: updateMode,
   onOpenReport: openSavedReport,
   onReuseQuestion: useSavedQuestion,
   onSessionEnd: () => { if (state.ownerId && !state.busy) resetResult(); },

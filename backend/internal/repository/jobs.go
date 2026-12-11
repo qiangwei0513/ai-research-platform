@@ -14,11 +14,11 @@ import (
 
 var ErrTooManyTasks = errors.New("too many active tasks")
 
-const taskViewColumns = "t.id,t.user_id,t.query,t.mode,t.status,t.started_at,t.finished_at,t.deadline_at,t.error_code,t.error_message,t.version,(j.task_id IS NOT NULL),COALESCE(j.attempt,0),COALESCE(j.max_attempts,0),j.available_at,j.attempt_started_at"
+const taskViewColumns = "t.id,t.user_id,t.query,t.mode,t.status,t.started_at,t.finished_at,t.deadline_at,t.error_code,t.error_message,t.version,(j.task_id IS NOT NULL),COALESCE(j.attempt,0),COALESCE(j.max_attempts,0),j.available_at,j.attempt_started_at,EXISTS(SELECT 1 FROM task_plan_reviews rp WHERE rp.task_id=t.id)"
 
 func scanTaskView(row scanner) (model.Task, error) {
 	var t model.Task
-	err := row.Scan(&t.ID, &t.UserID, &t.Query, &t.Mode, &t.Status, &t.StartedAt, &t.FinishedAt, &t.DeadlineAt, &t.ErrorCode, &t.ErrorMessage, &t.Version, &t.Async, &t.Attempt, &t.MaxAttempts, &t.NextAttemptAt, &t.ExecutionStartedAt)
+	err := row.Scan(&t.ID, &t.UserID, &t.Query, &t.Mode, &t.Status, &t.StartedAt, &t.FinishedAt, &t.DeadlineAt, &t.ErrorCode, &t.ErrorMessage, &t.Version, &t.Async, &t.Attempt, &t.MaxAttempts, &t.NextAttemptAt, &t.ExecutionStartedAt, &t.ReviewPlan)
 	if t.Status != "queued" {
 		t.NextAttemptAt = nil
 	}
@@ -26,6 +26,8 @@ func scanTaskView(row scanner) (model.Task, error) {
 }
 
 type Job struct {
+	Phase       string
+	Plan        *model.SearchPlan
 	RequestID   string
 	Task        model.Task
 	Fresh       bool
@@ -39,6 +41,7 @@ type Job struct {
 
 func (j Job) View() model.Task {
 	t := j.Task
+	t.ReviewPlan = j.Phase != ""
 	t.Async, t.Attempt, t.MaxAttempts = true, j.Attempt, j.MaxAttempts
 	t.ExecutionStartedAt = j.StartedAt
 	if t.Status == "queued" {
@@ -64,6 +67,19 @@ func lockJob(ctx context.Context, tx *sql.Tx, id string) (Job, error) {
 	if err == nil {
 		err = tx.QueryRowContext(ctx, "SELECT COALESCE((SELECT request_id FROM task_observations WHERE task_id=?),'')", id).Scan(&j.RequestID)
 	}
+	if err == nil {
+		var raw []byte
+		e := tx.QueryRowContext(ctx, "SELECT approved FROM task_plan_reviews WHERE task_id=?", id).Scan(&raw)
+		if e == nil {
+			j.Phase = "plan"
+			if raw != nil {
+				j.Phase = "resume"
+				err = json.Unmarshal(raw, &j.Plan)
+			}
+		} else if !errors.Is(e, sql.ErrNoRows) {
+			err = e
+		}
+	}
 	return j, err
 }
 
@@ -74,6 +90,13 @@ func (s *Store) CreateAsyncTask(ctx context.Context, user, query, mode string, f
 		Query, Mode string
 		Fresh       bool
 	}{query, mode, fresh})
+	// Keep historic idempotency fingerprints unchanged for ordinary requests.
+	if options(opts).ReviewPlan {
+		if mode != "research" {
+			return model.Task{}, false, errors.New("only research plans can be reviewed")
+		}
+		payload = append(payload, []byte("|review_plan")...)
+	}
 	sum := sha256.Sum256(payload)
 	fingerprint := hex.EncodeToString(sum[:])
 	tx, err := s.DB.BeginTx(ctx, nil)
@@ -101,7 +124,7 @@ func (s *Store) CreateAsyncTask(ctx context.Context, user, query, mode string, f
 		return model.Task{}, false, err
 	}
 	var active int
-	if err = tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM tasks WHERE user_id=? AND status IN ('queued','running')", user).Scan(&active); err != nil {
+	if err = tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM tasks WHERE user_id=? AND status IN ('queued','running','awaiting_review')", user).Scan(&active); err != nil {
 		return model.Task{}, false, err
 	}
 	if active >= maxActive {
@@ -111,7 +134,7 @@ func (s *Store) CreateAsyncTask(ctx context.Context, user, query, mode string, f
 	if err != nil {
 		return model.Task{}, false, err
 	}
-	t := model.Task{ID: NewID(), UserID: user, Query: query, Mode: mode, Status: "queued", StartedAt: now, DeadlineAt: now.Add(30 * time.Minute), Version: 1, Async: true, MaxAttempts: 3, NextAttemptAt: &now}
+	t := model.Task{ID: NewID(), UserID: user, Query: query, Mode: mode, Status: "queued", StartedAt: now, DeadlineAt: now.Add(30 * time.Minute), Version: 1, Async: true, MaxAttempts: 3, NextAttemptAt: &now, ReviewPlan: options(opts).ReviewPlan}
 	_, err = tx.ExecContext(ctx, "INSERT INTO tasks (id,user_id,query,mode,status,started_at,deadline_at,error_message) VALUES (?,?,?,?,?,?,?,'')", t.ID, user, query, mode, t.Status, now, t.DeadlineAt)
 	if err != nil {
 		return t, false, err
@@ -119,6 +142,11 @@ func (s *Store) CreateAsyncTask(ctx context.Context, user, query, mode string, f
 	_, err = tx.ExecContext(ctx, "INSERT INTO task_jobs (task_id,user_id,request_key,request_hash,fresh,available_at) VALUES (?,?,?,?,?,?)", t.ID, user, key, fingerprint, fresh, now)
 	if err != nil {
 		return t, false, err
+	}
+	if options(opts).ReviewPlan {
+		if _, err = tx.ExecContext(ctx, "INSERT INTO task_plan_reviews (task_id) VALUES (?)", t.ID); err != nil {
+			return t, false, err
+		}
 	}
 	if err = enqueueOutbox(ctx, tx, t.ID, now); err != nil {
 		return t, false, err
@@ -197,6 +225,8 @@ func (s *Store) RenewJob(ctx context.Context, id, token string, lease time.Durat
 }
 
 type Completion struct {
+	Plan      *model.SearchPlan
+	Messages  []json.RawMessage
 	Usage     *model.Usage
 	Report    *model.Report
 	Runs      []model.AgentRun
@@ -236,7 +266,7 @@ func completeLocked(ctx context.Context, tx *sql.Tx, j Job, result Completion, r
 		}
 	}
 	status := "failed"
-	if result.Report != nil {
+	if result.Report != nil || result.Plan != nil {
 		status = "succeeded"
 	}
 	if j.Attempt > 0 && j.Task.Status == "running" {
@@ -252,6 +282,25 @@ func completeLocked(ctx context.Context, tx *sql.Tx, j Job, result Completion, r
 		if err != nil {
 			return t, err
 		}
+	}
+	if result.Plan != nil && j.Phase == "plan" {
+		return pauseForReview(ctx, tx, j, result, now)
+	}
+	if result.Report != nil && j.Phase == "resume" {
+		var runs, messages []byte
+		if err := tx.QueryRowContext(ctx, "SELECT planner_runs,planner_messages FROM task_plan_reviews WHERE task_id=?", t.ID).Scan(&runs, &messages); err != nil {
+			return t, err
+		}
+		var prefix []model.AgentRun
+		var trace []json.RawMessage
+		if err := json.Unmarshal(runs, &prefix); err != nil {
+			return t, err
+		}
+		if err := json.Unmarshal(messages, &trace); err != nil {
+			return t, err
+		}
+		result.Runs = append(prefix, result.Runs...)
+		result.Report.Messages = append(trace, result.Report.Messages...)
 	}
 	delay := retryBase * time.Duration(1<<max(0, min(j.Attempt-1, 5)))
 	available := now.Add(delay)
@@ -301,12 +350,17 @@ func (s *Store) CancelJob(ctx context.Context, user, id string) (model.Task, err
 	if j.Task.Status == "cancelled" {
 		return j.View(), nil
 	}
-	if j.Task.Status != "queued" && j.Task.Status != "running" {
+	if j.Task.Status != "queued" && j.Task.Status != "running" && j.Task.Status != model.AwaitingReview {
 		return j.View(), ErrConflict
 	}
 	now, err := databaseNow(ctx, tx)
 	if err != nil {
 		return j.Task, err
+	}
+	if j.Task.Status == model.AwaitingReview {
+		if _, err = tx.ExecContext(ctx, "UPDATE task_plan_reviews SET decision='cancelled',reviewer=?,decided_at=? WHERE task_id=?", user, now, id); err != nil {
+			return j.Task, err
+		}
 	}
 	if j.Task.Status == "running" {
 		_, err = tx.ExecContext(ctx, "UPDATE task_attempts SET status='cancelled',finished_at=?,error_code='cancelled',error_message='用户取消任务' WHERE task_id=? AND attempt=?", now, id, j.Attempt)
@@ -335,7 +389,7 @@ func (s *Store) CancelJob(ctx context.Context, user, id string) (model.Task, err
 	return j.View(), tx.Commit()
 }
 func (s *Store) RecoverableJobs(ctx context.Context) ([]string, error) {
-	rows, err := s.DB.QueryContext(ctx, "SELECT t.id FROM tasks t JOIN task_jobs j ON j.task_id=t.id WHERE (t.status='running' AND j.lease_until<=UTC_TIMESTAMP(6)) OR (t.status IN ('queued','running') AND t.deadline_at<=UTC_TIMESTAMP(6)) LIMIT 100")
+	rows, err := s.DB.QueryContext(ctx, "SELECT t.id FROM tasks t JOIN task_jobs j ON j.task_id=t.id WHERE (t.status='running' AND j.lease_until<=UTC_TIMESTAMP(6)) OR (t.status IN ('queued','running','awaiting_review') AND t.deadline_at<=UTC_TIMESTAMP(6)) LIMIT 100")
 	if err != nil {
 		return nil, err
 	}
@@ -365,11 +419,14 @@ func (s *Store) RecoverJob(ctx context.Context, id string, retryBase time.Durati
 		return j.Task, false, err
 	}
 	result := Completion{Code: "worker_lost", Message: "执行进程中断，等待重新执行", Retryable: true}
-	if j.Task.Status != "queued" && j.Task.Status != "running" {
+	if j.Task.Status != "queued" && j.Task.Status != "running" && j.Task.Status != model.AwaitingReview {
 		return j.View(), false, nil
 	}
 	if !j.Task.DeadlineAt.After(now) {
-		result = Completion{Code: "task_expired", Message: "任务超过 30 分钟有效期，请重新提交"}
+		result = Completion{Code: "task_expired", Message: "任务执行期限已过，请重新提交"}
+		if j.Task.Status == model.AwaitingReview {
+			result = Completion{Code: "review_expired", Message: "研究计划在 24 小时内未获确认"}
+		}
 	} else if j.Task.Status != "running" || j.LeaseUntil == nil || j.LeaseUntil.After(now) {
 		return j.View(), false, nil
 	}

@@ -1,0 +1,4 @@
+只向评阅者分发 public 目录；请各自独立完成一份评分表。
+逐份核对 reports.jsonl 与 reference.jsonl。covered_ids 填写报告正确回答且得到所在节引文支持的必答点，用 | 分隔；无则留空。同义表述可得分；多篇材料共同支撑的结论须核对必要前提。
+claims_total 填可核验且不重复的独立事实主张数；claims_supported 填其中获所在节所引材料支持的主张数。错误、无引或引错不计为有支持。建议、非事实性价值判断不入这两栏。没有可核验主张时两栏都填 0。评分后填 reviewed=1。
+失败试次不填写，覆盖率和完成率的分母包含失败。不要改动 blind_id、case_id 或 possible_point_ids。不按篇幅长短加减分。

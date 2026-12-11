@@ -1093,6 +1093,25 @@ kbd {
   margin-bottom: 18px;
 }
 
+.evidence-review {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.evidence-review h3 { font-size: 14px; margin-bottom: 4px; }
+.evidence-review ul { padding-left: 1.4em; }
+.evidence-review details { margin: 7px 0; }
+.evidence-review summary, .extra-hits > summary { cursor: pointer; }
+.evidence-quote {
+  border-left: 3px solid var(--accent); margin: 8px 0; padding-left: 12px;
+  white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.8;
+}
+.extra-hits { margin: 12px 0; font-size: 13px; }
+#panel-trace > button { margin-bottom: 12px; }
+
 .source-card {
   padding: 18px 0;
   border-bottom: 1px solid var(--line);
@@ -1941,3 +1960,21 @@ dialog h2 {
 .progress-step.active { border-color: #798f67; background: #f1f5e9; }
 .progress-step.done { border-color: #b5c6a6; }
 @media (max-width: 540px) { .task-progress { flex-direction: column; gap: 8px; } .progress-step { display: flex; justify-content: space-between; gap: 8px; } .progress-step strong { margin: 0; } }
+
+#review-fields label { display:grid; gap:.4rem; margin:.75rem 0; font-weight:600; }
+#review-fields textarea { width:100%; padding:.6rem; font:inherit; resize:vertical; border:1px solid #a3aaa7; border-radius:.5rem; }
+#review-fields fieldset { min-width:0; margin:1rem 0; padding:.6rem .9rem; border:1px solid #d2dacf; border-radius:.55rem; }
+#approve-plan { margin-top:1rem; } #review-fields details { margin-top:1rem; }
+.trace-list { padding-inline-start:1.4rem; } .trace-list li { margin:.6rem 0; }
+.trace-list pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.82rem; }
+
+
+.editor-review { border:1px solid #d2dacf; border-radius:.65rem; padding:1rem; margin:.8rem 0 1.2rem; overflow-wrap:anywhere; }
+.editor-review h3 { margin:0 0 .4rem; }
+.editor-status { font-weight:600; }
+.editor-change { margin:.7rem 0; padding:.55rem .75rem; background:#f7f8f3; border-radius:.4rem; }
+.editor-change summary { cursor:pointer; font-weight:600; }
+.editor-change h4 { margin:.65rem 0 .15rem; }
+.editor-passage, .editor-proof { white-space:pre-wrap; }
+.editor-meta, .editor-expression, .editor-warning { font-size:.88rem; }
+.editor-warning { color:#814b18; }

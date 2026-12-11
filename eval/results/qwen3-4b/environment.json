@@ -1,0 +1,13 @@
+{
+  "base_commit": "56306df793b5bf645d1ac03632ce367a379a2ec9",
+  "generator_commit": "dc2d89a2d75b899c1f32076871852d7f609971db",
+  "hardware": "Apple M4, 16 GiB unified memory",
+  "ollama": "0.30.11",
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "digest": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0",
+  "quantization": "Q4_K_M",
+  "runtime_context_length": 4096,
+  "sampler": "Ollama model defaults; temperature 0.7, top_k 20, top_p 0.8, repeat_penalty 1; no model seed pinned.",
+  "retrieval": "Per-case fixed document pool, no web search or human editing during the comparison.",
+  "timezone": "Asia/Shanghai"
+}

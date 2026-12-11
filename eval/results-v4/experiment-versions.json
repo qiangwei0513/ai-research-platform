@@ -1,0 +1,15 @@
+{
+  "legacy_commit": "41374e1d660bcee1de0963a8219e9d0de3241672",
+  "team_commit": "41152b489ab78720764dfc119e9946ed46f05fd4",
+  "data_commit": "9da9073c498ce6111787ba54bea3c5cbf7a4744b",
+  "preregistration_commit": "373b104ec7b6b9467d715748b616980029b8a69f",
+  "capture_utc": "2026-12-11T03:00:21.857055+00:00",
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "model_digest": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0",
+  "quantization": "Q4_K_M",
+  "loaded_context_length": 4096,
+  "ollama_version": "0.30.11",
+  "processor": "Apple M4",
+  "physical_memory_bytes": 17179869184,
+  "schedule": "Sequential batches, original pair first. One repetition per case. No human edits. Model sampling unseeded."
+}

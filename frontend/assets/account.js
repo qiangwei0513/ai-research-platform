@@ -54,7 +54,7 @@ const Account = (() => {
   }
 
   function statusBadge(status) {
-    const labels = { succeeded: "已完成", failed: "未完成", running: "进行中", queued: "等待中", cancelled: "已取消" };
+    const labels = { awaiting_review:"待确认", succeeded: "已完成", failed: "未完成", running: "进行中", queued: "等待中", cancelled: "已取消" };
     return node("span", `task-status ${Object.hasOwn(labels, status) ? status : "unknown"}`, labels[status] || "状态未知");
   }
 
@@ -113,7 +113,7 @@ const Account = (() => {
     clearHistory();
     remember();
     updateAccount();
-    if (hadSession) callbacks.onSessionEnd?.();
+    if (hadSession) { PlanReview.close(); callbacks.onSessionEnd?.(); callbacks.onSessionChange?.(); }
     notice(expired ? "登录已过期，请重新登录后继续保存研究；也可以在登录窗口选择匿名使用。" : "");
   }
 
@@ -135,6 +135,7 @@ const Account = (() => {
     notice();
     remember();
     updateAccount();
+    callbacks.onSessionChange?.();
     expiryTimer = setTimeout(() => endSession(true), session.expiresAt - Date.now());
   }
 
@@ -292,6 +293,11 @@ const Account = (() => {
       TaskProgress.render(steps, task, progress);
       detail.append(steps);
     }
+    if (task.review_plan && (task.status==="awaiting_review" || (task.attempt||0)>0)) {
+      const button=node("button","secondary-button",task.status==="awaiting_review"?"审阅研究计划":"查看计划审批记录");
+      button.type="button"; button.addEventListener("click",()=>PlanReview.open(task.id,()=>loadHistory(true)));
+      detail.append(button);
+    }
     if (task.status === "running" || task.status === "queued") {
       detail.append(node("p", "help-note", task.async
         ? (task.status === "queued" ? "任务正在排队或等待重试。你可以离开页面，稍后在历史中查看结果。" : "任务正在后台处理。你可以离开页面，也可以取消这项任务。")
@@ -315,8 +321,8 @@ const Account = (() => {
       detail.append(node("h4", "run-title", "执行记录"), list);
     }
     $("open-saved-report").hidden = task.status !== "succeeded";
-    $("reuse-question").hidden = ["queued", "running"].includes(task.status);
-    $("cancel-task").hidden = !task.async || !["queued", "running"].includes(task.status);
+    $("reuse-question").hidden = ["queued", "running","awaiting_review"].includes(task.status);
+    $("cancel-task").hidden = !task.async || !["queued", "running","awaiting_review"].includes(task.status);
     if (attempts.length) {
       const list = node("ol", "run-list");
       for (const attempt of attempts) {
@@ -359,7 +365,7 @@ const Account = (() => {
         if (!active()) return;
         selectedTask = task;
         renderDetail(task, Array.isArray(records.items) ? records.items : [], Array.isArray(attempts.items) ? attempts.items : []);
-        running = ["queued", "running"].includes(task.status);
+        running = ["queued", "running", "awaiting_review"].includes(task.status);
         if (streaming && running) {
           running = false;
           stopDetailEvents = followTask(id, {
@@ -384,7 +390,7 @@ const Account = (() => {
         total = Number(data.total) || 0;
         const items = Array.isArray(data.items) ? data.items : [];
         renderList(items);
-        running = items.some((task) => ["queued", "running"].includes(task.status));
+        running = items.some((task) => ["queued", "running", "awaiting_review"].includes(task.status));
       }
     } catch (error) {
       if (!active()) return;

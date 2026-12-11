@@ -1,8 +1,8 @@
 import asyncio
 
-from agents import Agent, Runner
+from agents import Agent
 
-from research.schemas import SearchPlan
+from research.schemas import SearchPlan, validate_search_plan
 from research.timeouts import PLANNER_TIMEOUT
 from research.telemetry import run_agent
 
@@ -10,16 +10,13 @@ from research.telemetry import run_agent
 planner_agent = Agent(
     name="Research Planner",
     instructions=(
-        "你负责把用户的研究问题转换成网页搜索计划。\n"
-        "请遵守以下要求：\n"
-        "1. 用中文简要概括研究目标，填写 goal。\n"
-        "2. 生成 2～3 个互补的搜索任务。\n"
-        "3. 每个任务包含 query 和 reason。\n"
-        "4. query 应适合搜索引擎，可根据资料特点使用中文或英文。\n"
-        "5. reason 用中文说明这次搜索要解决的子问题。\n"
-        "6. 技术问题优先寻找官方文档或一手资料。\n"
-        "7. 避免只是换一种措辞重复搜索同一个问题。\n"
-        "8. 你当前只负责规划，不执行搜索，也不编造搜索结果。\n"
+        "把用户的研究问题转换成网页搜索计划。目标是逐项回答用户实际提出的问题。"
+        "goal 简短保留研究对象、限制和需要作出的判断。简单题用两项互补检索；涉及跨文件的计算、多个对象或冲突，使用三项，分别定位事实记录、适用规则和例外或后续确认。"
+        "每条查询应当能单独命中不同标题，避免反复重复题名，禁止给同义词换序来凑数。query 使用简明关键词；第一项覆盖核心对象、所问关系与条件，另一项定位例外、另一对象或用于计算的数据。"
+        "reason 写清这条资料要回答原问题中的哪一项。"
+        "原题未提供的年份、政策、数值、机构、因果结论均不得自行加入。写作格式不作为检索主题。"
+        "在用户提供材料的任务中优先使用题中原词；开放网络调研优先寻找能支持判断的一手资料。"
+        "仅作检索计划，不回答问题。"
     ),
     model="deepseek-flash",
     output_type=SearchPlan,
@@ -47,24 +44,7 @@ async def create_plan(query: str) -> SearchPlan:
         raise_if_incorrect_type=True,
     )
 
-    # 检查业务规则：格式正确，还需要内容符合要求。
-    if not plan.goal.strip():
-        raise ValueError("Planner 返回了空的研究目标")
-
-    if not 2 <= len(plan.searches) <= 3:
-        raise ValueError("搜索计划必须包含 2～3 个任务")
-
-    for item in plan.searches:
-        if not item.query.strip() or not item.reason.strip():
-            raise ValueError("搜索词和搜索原因不能为空")
-
-    queries = [
-        item.query.strip().casefold()
-        for item in plan.searches
-    ]
-
-    if len(set(queries)) != len(queries):
-        raise ValueError("搜索计划包含重复的搜索词")
+    validate_search_plan(plan)
 
     print(
         f"[planner] 规划完成，共 {len(plan.searches)} 个搜索任务",

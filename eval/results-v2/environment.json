@@ -1,0 +1,16 @@
+{
+  "generator_commits": {
+    "legacy": "18d9628fbde025ce3503c3994d054aca8fd54c90",
+    "new": "fc7f413abd296117c33d681126f1ccd54a6a0f41"
+  },
+  "capture_utc": "2026-12-11T01:54:10.188562+00:00",
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "model_digest": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0",
+  "ollama_version": "0.30.11",
+  "hardware": "Apple M4",
+  "physical_memory_bytes": 17179869184,
+  "quantization": "Q4_K_M",
+  "loaded_context_length": 4096,
+  "schedule": "One local model episode at a time. Legacy single/multi first, frozen new multi in separate batch. Dev reuses archived legacy+single reports. No model seed pinned. No human intervention.",
+  "timing_note": "During the legacy holdout batch, a brief local Docker database readiness check ran; no competing model request was issued. Elapsed time is a single-machine observation, not a controlled latency guarantee."
+}

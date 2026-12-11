@@ -1,0 +1,17 @@
+{
+  "generator_commits": {
+    "single_and_legacy": "18d9628fbde025ce3503c3994d054aca8fd54c90",
+    "intermediate": "fc7f413abd296117c33d681126f1ccd54a6a0f41",
+    "final": "acf107e5655673578c3753fe97d454d19b46062b"
+  },
+  "capture_utc": "2026-12-11T02:18:18.834643+00:00",
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "model_digest": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0",
+  "ollama_version": "0.30.11",
+  "hardware": "Apple M4",
+  "physical_memory_bytes": 17179869184,
+  "quantization": "Q4_K_M",
+  "loaded_context_length": 4096,
+  "schedule": "Local sequential requests. Paired single/v1 batch, then v2 batch, then v3 batch; one repetition per case; no human editing; sampling unseeded.",
+  "timing_note": "Wall time on a shared desktop, measured sequentially to avoid concurrent generation. Closing the benchmark before running application acceptance tests."
+}
