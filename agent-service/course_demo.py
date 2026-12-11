@@ -13,13 +13,21 @@ import os
 from starlette.responses import JSONResponse
 
 ROOT = Path(__file__).resolve().parents[1]
-cases, documents = load_data(ROOT / "eval")
+cases, documents = [], {}
+for directory in (ROOT / "eval", ROOT / "eval" / "holdout-v2"):
+    questions, grouped = load_data(directory)
+    if documents.keys() & grouped.keys():
+        raise ValueError("课程材料包含重复题号")
+    cases.extend(questions)
+    documents.update(grouped)
 by_question = {case["question"]: case["id"] for case in cases}
+if len(by_question) != len(cases):
+    raise ValueError("课程材料包含重复问题")
 set_default_openai_api(os.environ.get("COURSE_MODEL_API", "chat_completions"))
 
 
 async def app(scope, receive, send):
-    """Only the 12 published prompts use a request-local document set; never read gold."""
+    """Only the published prompts use a request-local document set; never read gold."""
     if scope["type"] != "http":
         return await research_app(scope, receive, send)
     if scope["path"] == "/demo/cases" and scope["method"] == "GET":
@@ -49,7 +57,7 @@ async def app(scope, receive, send):
     if cid is None:
         return await JSONResponse(
             {
-                "detail": "课程演示只接受 eval/cases.jsonl 的原题。正式联网请启动 main:app。"
+                "detail": "课程演示只接受资料索引中的完整原题。正式联网请启动 main:app。"
             },
             422,
         )(scope, receive, send)

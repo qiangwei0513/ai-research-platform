@@ -1093,6 +1093,25 @@ kbd {
   margin-bottom: 18px;
 }
 
+.evidence-review {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.evidence-review h3 { font-size: 14px; margin-bottom: 4px; }
+.evidence-review ul { padding-left: 1.4em; }
+.evidence-review details { margin: 7px 0; }
+.evidence-review summary, .extra-hits > summary { cursor: pointer; }
+.evidence-quote {
+  border-left: 3px solid var(--accent); margin: 8px 0; padding-left: 12px;
+  white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.8;
+}
+.extra-hits { margin: 12px 0; font-size: 13px; }
+#panel-trace > button { margin-bottom: 12px; }
+
 .source-card {
   padding: 18px 0;
   border-bottom: 1px solid var(--line);

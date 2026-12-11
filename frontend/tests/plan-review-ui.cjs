@@ -45,8 +45,43 @@ async function main() {
     await page.locator("#approve-plan").click();
     await page.locator("#tab-trace").click(); await page.getByText("human → coordinator · plan.approved").waitFor();
     assert.equal(approved.searches[0].query,"东校区班车");assert.equal(submitted,1);assert.equal(approvedCount,1);
+    // Exhibit stale/unsupported citations alongside valid ones. The browser
+    // checks the quote against the Writer's filtered and truncated source.
+    const long = "🌿".repeat(899) + "终越界";
+    const sources = [
+      {title:"旧协议", url:"ftp://example.test/a", snippets:["不参与编号"]},
+      {title:"无片段", url:"https://example.test/b", snippets:["  "]},
+      {title:"暂不可点击", url:"https://account@example.test/a", snippets:["甲的原文"]},
+      {title:"可核对", url:"https://example.test/c", snippets:["  ", long, "乙的原文", "第三段不入稿"]},
+      ...Array.from({length:8}, (_,i)=>({title:"材料 "+i,url:"https://example.test/docs/"+i,snippets:["片段 "+i]}))
+    ];
+    const review={facets:["截止时间"],records:[
+      {source_id:1,quote:"甲的原文"},{source_id:2,quote:"🌿终"},{source_id:2,quote:"乙的原文"},
+      {source_id:2,quote:"终越界"},{source_id:2,quote:"第三段不入稿"},{source_id:10,quote:"片段 7"}
+    ],fallback:true,rejected_records:1};
+    await page.evaluate(({sources,review,message})=>showResult({result:"新版",search:{sources,evidence_review:review},messages:[message]}),{sources,review,message});
+    await page.locator("#tab-trace").click();
+    await page.getByRole("button",{name:"查看本次分析采用的原文摘录"}).click();
+    const sourcePanel=page.locator("#panel-sources");
+    assert.equal(await sourcePanel.isVisible(),true);
+    assert.equal(await sourcePanel.locator(".source-card:visible").count(),9);
+    assert.equal(await sourcePanel.locator(".evidence-quote").count(),3);
+    assert.equal(await sourcePanel.getByText("另有 3 条记录无法与当前片段对应，未作为核对摘录展示。").count(),1);
+    assert.equal(await sourcePanel.getByText("本次使用了原文回退规则。").count(),1);
+    const first=sourcePanel.locator(".source-card:visible").first();
+    assert.equal(await first.locator(".source-number").innerText(),"01");
+    assert.equal(await first.locator("a").count(),0);
+    const second=sourcePanel.locator(".source-card:visible").nth(1);
+    assert.equal(await second.locator(".source-number").innerText(),"02");
+    assert.equal(await second.locator("a").getAttribute("href"),"https://example.test/c");
+    assert.deepEqual(await second.locator("blockquote").allTextContents(),["🌿终","乙的原文"]);
+    await sourcePanel.locator(".extra-hits > summary").click();
+    assert.equal(await sourcePanel.locator(".extra-hits .source-card:visible").count(),3);
+    await page.evaluate(({sources,message})=>showResult({result:"旧版历史",search:{sources},messages:[message]}),{sources,message});
+    await page.locator("#tab-sources").click(); assert.equal(await sourcePanel.locator(".evidence-review").count(),0);
+    await page.locator("#tab-trace").click(); assert.equal(await page.getByRole("button",{name:"查看本次分析采用的原文摘录"}).count(),0);
     assert.deepEqual(errors,[]);
-    console.log("PASS  logged-in plan approval, refresh, edited search term, message trace tab");
+    console.log("PASS  logged-in plan approval, refresh, edited search term, v1/v2 trace, verified excerpts, citation numbering, old histories");
   } finally { await browser?.close();server.close(); }
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

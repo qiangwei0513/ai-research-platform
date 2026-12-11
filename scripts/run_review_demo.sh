@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Local-only reviewer stack using the same 12 frozen document sets as the benchmark.
+# Local-only reviewer stack using the development and holdout frozen document sets.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"

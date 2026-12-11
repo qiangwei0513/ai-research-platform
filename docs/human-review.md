@@ -7,7 +7,7 @@
 1. 启动 MySQL、Redis 队列、Go API、Go Worker 和 Python 服务，登录网页并提交勾选了审批的研究任务。
 2. 页面显示「研究计划等待你确认」。刷新页面，或从「我的历史」打开同一任务，点击「审阅研究计划」。
 3. 改动一个容易辨认的检索词或研究目标，点击「按此计划开始检索」。也可以保留原稿直接批准，或关闭窗口后取消整个任务。
-4. 在成品的「研究计划」核对新检索词，在「协作记录」核对计划、批准、任务分配、证据汇总和草稿交接。「我的历史」中可对照原稿和批准稿。分配给 Search 的检索词会保存到任务记录中，Search 调用工具时可改写具体查询表达式。
+4. 在成品的「研究计划」核对修改后的词。「协作记录」可查看批准、分派、分支回执、证据分析和草稿的交接。「参考来源」按引用编号展示通过原文核对的摘录。v2 按确认的查询词直接调用检索工具，可对照 `search.tasks[].executed_queries`。旧版 v1 曾允许 Search 改写查询。「我的历史」中仍可对照原稿和批准稿。
 5. 另开一个待审任务并取消，确认历史中显示「已取消」且不会生成报告。再次读取、重放同一份批准请求不应创建第二次检索。
 
 ## 同一任务怎样跨过人工审批
@@ -31,7 +31,7 @@
 | 读取审批 | `GET /api/tasks/{id}/review` | 含 `version`、`original`，批准后还含 `approved`、`decision`、`reviewer`、`decided_at` |
 | 批准或修改后批准 | `POST /api/tasks/{id}/review` | 提交刚读取的 `version` 和完整 `plan`，示例见下方 |
 | 取消 | `POST /api/tasks/{id}/cancel` | 待审也可以取消 |
-| 查看结果 | `GET /api/tasks/{id}/report` | 成功时含 `plan`、`search.tasks`、`result` 和 `messages` |
+| 查看结果 | `GET /api/tasks/{id}/report` | 成功时含 `plan`、`search.tasks`、`result` 和 `messages`，v2 还返回 `search.evidence_review` |
 | 过程佐证 | `GET /api/tasks/{id}/attempts`、`/runs`、`/usage` | 尚未审批时可在 attempts 中看到 Planner 已完成；runs 为最终执行记录 |
 
 ```json
@@ -51,6 +51,6 @@
 
 - 后端单元测试从 `backend/` 运行 `go test ./...`。如要覆盖 MySQL 事务及并发路径，先准备独立的测试数据库，再设置 `REVIEW_TEST_MYSQL_DSN` 并运行 `go test ./... -count=1`。测试会建表并保留测试用户及记录，请使用可丢弃的数据库。
 - 整栈启动后，从仓库根目录运行 `python3 scripts/smoke_review.py --base-url http://127.0.0.1:8080 --output /tmp/review-smoke.json`。脚本默认创建一个测试账号，只跑一题，配成真实模型和搜索服务时会产生相应调用。可用环境变量 `REVIEW_EMAIL`、`REVIEW_PASSWORD` 指定已有测试账号；脚本不输出 Token 或口令。
-- 验收脚本从网页同一套 HTTP 接口检查待审刷新、批准前零搜索、编辑内容传递、重复批准以及最终的检索任务和消息。它还会保留报告、审批及用量供独立查看。这是一条功能验收用例，不能代替多 Agent 与单 Agent 的效果对比实验。
+- 验收脚本从网页同一套 HTTP 接口检查待审刷新、批准前零搜索、编辑内容传递、重复批准以及最终的检索任务和消息。它还会保留审批前的运行记录、审批版本、成稿和用量供独立查看。使用 `--require-v2` 可额外逐条验证实际检索词、原文出处、审批前后不同执行编号，以及包含全部分支的证据交接。这个选项要求各分支检索成功，适用于资料齐全的功能验收题。这是一条功能验收用例，不能代替多 Agent 与单 Agent 的效果对比实验。
 
 还可用 `frontend/tests/plan-review-ui.cjs` 独立回归网页。脚本使用真实无头 Chromium，以固定 HTTP 响应测试提交、刷新、编辑和成品消息页；安装 playwright-core 及指定浏览器路径的方法见脚本开头。

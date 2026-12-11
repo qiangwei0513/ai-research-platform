@@ -8,17 +8,27 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def read_rows(name):
+# Use only public prompt and snippet files; grading keys are never served.
+def read_rows(folder, name):
     return [
         json.loads(row)
-        for row in (ROOT / "eval" / name).read_text(encoding="utf-8").splitlines()
+        for row in (folder / name).read_text(encoding="utf-8").splitlines()
         if row
     ]
 
 
 def main():
-    documents = {row["id"]: row for row in read_rows("corpus.jsonl")}
-    cases = read_rows("cases.jsonl")
+    folders = [ROOT / "eval", ROOT / "eval" / "holdout-v2"]
+    documents = {}
+    cases = []
+    for folder in folders:
+        if not folder.is_dir():
+            continue
+        cases.extend(read_rows(folder, "cases.jsonl"))
+        for row in read_rows(folder, "corpus.jsonl"):
+            if row["id"] in documents:
+                raise ValueError("Duplicate document ID across public corpora")
+            documents[row["id"]] = row
 
     class SourceHandler(BaseHTTPRequestHandler):
         def do_GET(self):

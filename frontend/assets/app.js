@@ -84,7 +84,7 @@ function formatElapsed(milliseconds) {
 }
 
 function safeURL(value) {
-  if (typeof value !== "string") return null;
+  if (typeof value !== "string" || !/^https?:\/\//i.test(value) || /[\s<>\\\u0000-\u001f\u007f]/u.test(value)) return null;
   try {
     const url = new URL(value);
     if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) return null;
@@ -155,33 +155,75 @@ function renderPlan(data) {
   });
 }
 
-function renderSources(sources) {
-  const panel = $("panel-sources");
-  panel.replaceChildren(element("p", "source-intro", "以下为搜索返回的来源与片段。点击标题可以前往原始网页，核对完整内容。"));
-  sources.forEach((source, index) => {
-    const card = element("article", "source-card");
-    const content = element("div");
-    const heading = element("h3");
-    const url = safeURL(source.url);
-    const title = typeof source.title === "string" && source.title.trim() ? source.title : `来源 ${index + 1}`;
+// Numbering mirrors prepare_sources in research/writer_agent.py. Link safety is
+// checked separately: hiding a link must never shift later citation numbers.
+function writerSourceRows(sources) {
+  const trim = value => value.replace(/^[\p{White_Space}\u001c-\u001f]+|[\p{White_Space}\u001c-\u001f]+$/gu, "");
+  let numbered = 0;
+  return sources.map(source => {
+    const address = typeof source.url === "string" ? trim(source.url) : "";
+    const raw = Array.isArray(source.snippets)
+      ? source.snippets.filter(v => typeof v === "string").map(trim).filter(Boolean) : [];
+    const hasNetloc = /^https?:\/\/[^/?#]+/i.test(address.replace(/^[\u0000-\u0020]+/, ""));
+    const eligible = numbered < 9 && hasNetloc && !/[\p{White_Space}\u001c-\u001f<>]/u.test(address) && raw.length;
+    return {source, address, raw, id: eligible ? ++numbered : null,
+      snippets: eligible ? raw.slice(0, 2).map(v => Array.from(v).slice(0, 900).join("")) : [], quotes: []};
+  });
+}
+
+function renderSources(sources, review) {
+  const panel = $("panel-sources"), rows = writerSourceRows(sources);
+  panel.replaceChildren();
+  const ledger = review && Array.isArray(review.records) ? review : null;
+  let unverified = 0;
+  if (ledger) {
+    const indexed = new Map(rows.filter(r => r.id).map(r => [r.id, r]));
+    for (const item of ledger.records) {
+      const row = indexed.get(item?.source_id), quote = item?.quote;
+      if (!row || typeof quote !== "string" || !quote.trim() || !row.snippets.some(s => s.includes(quote))) {
+        unverified++;
+      } else if (!row.quotes.includes(quote)) row.quotes.push(quote);
+    }
+    const count = rows.reduce((n, r) => n + r.quotes.length, 0);
+    const section = element("section", "evidence-review");
+    section.append(element("h3", "", `已核对出处的原文摘录 · ${count} 条`),
+      element("p", "", "可在下方按报告来源编号核对摘录。文字能在片段中找到，并不保证它支持报告的全部结论。"));
+    if (Array.isArray(ledger.facets) && ledger.facets.length) {
+      const details = element("details"), list = element("ul");
+      details.append(element("summary", "", "查看需要回答的问项"));
+      ledger.facets.filter(v => typeof v === "string").forEach(f => list.append(element("li", "", f)));
+      details.append(list); section.append(details);
+    }
+    if (ledger.fallback === true) section.append(element("p", "", "本次使用了原文回退规则。"));
+    if (Number.isInteger(ledger.rejected_records) && ledger.rejected_records > 0)
+      section.append(element("p", "", `分析阶段已丢弃 ${ledger.rejected_records} 条无效候选摘录。`));
+    if (unverified) section.append(element("p", "", `另有 ${unverified} 条记录无法与当前片段对应，未作为核对摘录展示。`));
+    panel.append(section);
+  } else {
+    panel.append(element("p", "source-intro", "以下为搜索返回的来源与片段。点击标题可以前往原始网页，核对完整内容。"));
+  }
+  const extras = element("details", "extra-hits");
+  const extraCount = rows.filter(row => row.id === null).length;
+  extras.append(element("summary", "", `查看未进入写作材料的检索结果 · ${extraCount} 条`));
+  for (const row of rows) {
+    const card = element("article", "source-card"), content = element("div"), heading = element("h3");
+    const url = safeURL(row.address), title = (typeof row.source.title === "string" && row.source.title.trim()) || "未提供来源标题";
     if (url) {
       const link = element("a", "source-link", title);
-      link.href = url.href;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      heading.append(link);
+      link.href = url.href; link.target = "_blank"; link.rel = "noopener noreferrer"; heading.append(link);
     } else heading.textContent = title;
     content.append(heading, element("p", "source-domain", url ? url.hostname : "来源地址不可用"));
-    const snippets = Array.isArray(source.snippets) ? source.snippets.filter((value) => typeof value === "string" && value.trim()) : [];
-    if (snippets.length) {
+    for (const quote of row.quotes) content.append(element("blockquote", "evidence-quote", quote));
+    if (row.raw.length && row.raw.some(snippet => !row.quotes.includes(snippet))) {
       const details = element("details");
-      details.append(element("summary", "", `查看搜索片段 · ${snippets.length} 条`));
-      snippets.forEach((snippet) => details.append(element("p", "", snippet)));
+      details.append(element("summary", "", `查看搜索片段 · ${row.raw.length} 条`));
+      row.raw.forEach(snippet => details.append(element("p", "", snippet)));
       content.append(details);
     }
-    card.append(element("span", "source-number", String(index + 1).padStart(2, "0")), content);
-    panel.append(card);
-  });
+    card.append(element("span", "source-number", row.id ? String(row.id).padStart(2, "0") : "—"), content);
+    (row.id ? panel : extras).append(card);
+  }
+  if (extraCount) panel.append(extras);
   if (!sources.length) panel.append(element("p", "source-intro", "本次响应没有独立的参考来源列表。"));
 }
 
@@ -205,9 +247,15 @@ function showResult(data, duration = Date.now() - state.startedAt) {
   $("panel-plan").replaceChildren();
   $("panel-sources").replaceChildren();
   if (hasPlan) renderPlan(data);
-  if (hasSources) renderSources(sources);
+  if (hasSources) renderSources(sources, data.search.evidence_review);
   $("tab-trace").hidden = !Array.isArray(data.messages) || !data.messages.length;
   PlanReview.trace($("panel-trace"), data.messages || []);
+  if (hasSources && Array.isArray(data.search.evidence_review?.records) && !$("tab-trace").hidden) {
+    const evidenceLink = element("button", "secondary-button", "查看本次分析采用的原文摘录");
+    evidenceLink.type = "button";
+    evidenceLink.addEventListener("click", () => selectTab("sources", true));
+    $("panel-trace").prepend(evidenceLink);
+  }
   $("tab-plan").hidden = !hasPlan;
   $("tab-sources").hidden = !hasSources;
   $("tab-report").textContent = research ? "研究报告" : "回答内容";

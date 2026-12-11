@@ -10,11 +10,76 @@ import sys
 import time
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+from urllib.parse import urlsplit
+from unicodedata import normalize
 
 
 def require(test, message):
     if not test:
         raise RuntimeError(message)
+
+
+def verify_v2(report, question):
+    """Verify the stored report using only the data returned through the Go API."""
+    search = report["search"]
+    tasks = search["tasks"]
+    for item in tasks:
+        expected = normalize("NFC", item["query"]).strip()
+        require(item["status"] == "success" and item["executed_queries"] == [expected],
+                "The returned search did not execute exactly the approved query.")
+    numbered = []
+    for source in search["sources"]:
+        address = source["url"].strip()
+        parsed = urlsplit(address)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc or any(c.isspace() or c in "<>" for c in address):
+            continue
+        fragments = [v.strip()[:900] for v in source["snippets"] if v.strip()][:2]
+        if fragments:
+            numbered.append(fragments)
+        if len(numbered) == 9:
+            break
+    ledger = search.get("evidence_review") or {}
+    records = ledger.get("records") or []
+    require(1 <= len(records) <= 36, "No bounded evidence records found.")
+    for record in records:
+        number, quote = record["source_id"], record["quote"]
+        require(type(number) is int and 1 <= number <= len(numbered) and isinstance(quote, str) and quote.strip()
+                and any(quote in text for text in numbered[number - 1]), "Evidence does not match its numbered source.")
+    facets = ledger.get("facets") or []
+    require(1 <= len(facets) <= 6 and all(s and s in question for s in facets), "Facet is absent from the question.")
+    require(type(ledger.get("fallback")) is bool and type(ledger.get("rejected_records")) is int
+            and ledger["rejected_records"] >= 0, "Evidence fallback state is missing.")
+    messages = report["messages"]
+    require(all(m["version"] == "2.0" for m in messages), "Unexpected handoff version.")
+    require(len({m["message_id"] for m in messages}) == len(messages), "Duplicate message identifier.")
+    def group(kind):
+        return [m for m in messages if m["kind"] == kind]
+    def one(kind):
+        found = group(kind)
+        require(len(found) == 1, f"Expected one {kind} message.")
+        return found[0]
+    created, requested, approved = (one(k) for k in ("plan.created", "plan.review_requested", "plan.approved"))
+    assigned, returned = group("search.assigned"), group("search.returned")
+    collected, ready, draft = (one(k) for k in ("evidence.collected", "evidence.ready", "report.drafted"))
+    require(not created["parents"] and requested["parents"] == [created["message_id"]] and not approved["parents"],
+            "Incorrect root or review parent.")
+    require(created["run_id"] == requested["run_id"] != approved["run_id"]
+            and all(m["run_id"] == approved["run_id"] for m in [*assigned, *returned, collected, ready, draft]),
+            "Review and resume should have separate, internally consistent run IDs.")
+    require(len(assigned) == len(returned) == len(tasks)
+            and all(m["parents"] == [approved["message_id"]] for m in assigned)
+            and all(len(m["parents"]) == 1 for m in returned)
+            and {m["parents"][0] for m in returned} == {m["message_id"] for m in assigned},
+            "Search branches do not match approved dispatch.")
+    require(len(collected["parents"]) == len(returned) and set(collected["parents"]) == {m["message_id"] for m in returned}
+            and ready["parents"] == [collected["message_id"]] and draft["parents"] == [ready["message_id"]],
+            "Incomplete evidence handoff chain.")
+    require([(m["sender"], m["recipient"]) for m in (collected, ready, draft)]
+            == [("coordinator", "analyst"), ("analyst", "writer"), ("writer", "renderer")], "Unexpected v2 roles.")
+    return {"version": "2.0", "executed_queries_verified": len(tasks), "sources_numbered": len(numbered),
+            "excerpts_verified_against_numbered_source": len(records), "facets_verified": len(facets),
+            "fallback": ledger["fallback"], "rejected_records": ledger["rejected_records"],
+            "separate_runs": True, "evidence_handoff_parents_verified": True}
 
 
 def main():
@@ -24,6 +89,7 @@ def main():
     parser.add_argument("--edited-query", default="Python docs pathlib Path.resolve 与 os.path.abspath 符号链接 区别")
     parser.add_argument("--timeout", type=int, default=960, help="Maximum seconds per waiting phase")
     parser.add_argument("--output", type=Path, help="Optional local JSON with task, approval, usage, report and runs")
+    parser.add_argument("--require-v2", action="store_true", help="Check direct retrieval, numbered original excerpts and the complete v2 message graph")
     args = parser.parse_args()
     base = args.base_url.rstrip("/")
     token = None
@@ -71,7 +137,8 @@ def main():
     attempts = call(url + "/attempts")["items"]
     require(all(r["stage"] == "planner" for a in attempts for r in a.get("runs", [])), "Search/writing ran before review.")
     require(any(r["stage"] == "planner" for a in attempts for r in a.get("runs", [])), "Planner stage missing.")
-    require(all((u.get("usage") or {}).get("search_calls", 0) == 0 for u in call(url+"/usage")["items"]), "Search called before approval.")
+    before_usage = call(url+"/usage")
+    require(all((u.get("usage") or {}).get("search_calls", 0) == 0 for u in before_usage["items"]), "Search called before approval.")
     plan = copy.deepcopy(before["original"])
     plan["searches"][0] = {"query": args.edited_query, "reason": "按用户指定的子问题检索一手资料"}
     approval = {"version": before["version"], "plan": plan}
@@ -87,10 +154,11 @@ def main():
     kinds = {m["kind"] for m in report["messages"]}
     require({"plan.review_requested", "plan.approved", "search.assigned", "evidence.ready", "report.drafted"} <= kinds, "Incomplete handoff trace.")
     require(all(m["task_id"] == done["id"] for m in report["messages"]), "Message belongs to the wrong task.")
+    verification = verify_v2(report, args.question) if args.require_v2 else {}
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with args.output.open("w", encoding="utf-8") as out:
-            json.dump({"task": done, "review": review, "report": report, "runs": runs, "usage": call(url+"/usage")},out, ensure_ascii=False, indent=2)
+            json.dump({"task": done, "review": review, "report": report, "runs": runs, "usage": call(url+"/usage"), "before_approval": {"review": before, "attempts": attempts, "usage": before_usage}, "verification": verification},out, ensure_ascii=False, indent=2)
     print("PASS  原计划、修改版本、检索子问题、执行记录、消息链均已核对。")
 
 
