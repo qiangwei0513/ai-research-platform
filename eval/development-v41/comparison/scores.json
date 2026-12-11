@@ -1,0 +1,295 @@
+{
+  "scope": "seen_cases_delivery_replay",
+  "cases": 18,
+  "reports": 54,
+  "raters": 2,
+  "changed_vs_v4": [
+    "L01",
+    "L04"
+  ],
+  "arms": {
+    "single": {
+      "coverage": 0.6666666666666666,
+      "support": 0.7474846912346912,
+      "support_denominator": 18
+    },
+    "strong_single": {
+      "coverage": 0.7453703703703703,
+      "support": 0.8145231311897978,
+      "support_denominator": 18
+    },
+    "multi_41": {
+      "coverage": 0.736111111111111,
+      "support": 0.7470326741160075,
+      "support_denominator": 18
+    }
+  },
+  "multi_41_vs": {
+    "single": {
+      "delta_pp": 6.944444444444444,
+      "wins": 6,
+      "ties": 9,
+      "losses": 3
+    },
+    "strong_single": {
+      "delta_pp": -0.9259259259259254,
+      "wins": 3,
+      "ties": 9,
+      "losses": 6
+    }
+  },
+  "per_case": {
+    "L01": {
+      "multi_41": {
+        "coverage": 1.0,
+        "support": 0.9166666666666667
+      },
+      "strong_single": {
+        "coverage": 0.3333333333333333,
+        "support": 0.8333333333333333
+      },
+      "single": {
+        "coverage": 1.0,
+        "support": 0.8452380952380952
+      }
+    },
+    "L02": {
+      "single": {
+        "coverage": 0.3333333333333333,
+        "support": 0.5902777777777778
+      },
+      "strong_single": {
+        "coverage": 0.6666666666666666,
+        "support": 0.8333333333333334
+      },
+      "multi_41": {
+        "coverage": 0.6666666666666666,
+        "support": 0.6666666666666666
+      }
+    },
+    "L03": {
+      "strong_single": {
+        "coverage": 0.75,
+        "support": 1.0
+      },
+      "single": {
+        "coverage": 0.0,
+        "support": 0.5777777777777777
+      },
+      "multi_41": {
+        "coverage": 0.25,
+        "support": 0.75
+      }
+    },
+    "L04": {
+      "strong_single": {
+        "coverage": 1.0,
+        "support": 0.7638888888888888
+      },
+      "multi_41": {
+        "coverage": 1.0,
+        "support": 0.7777777777777778
+      },
+      "single": {
+        "coverage": 0.6666666666666666,
+        "support": 0.95
+      }
+    },
+    "L05": {
+      "single": {
+        "coverage": 1.0,
+        "support": 0.8333333333333334
+      },
+      "multi_41": {
+        "coverage": 1.0,
+        "support": 0.6666666666666666
+      },
+      "strong_single": {
+        "coverage": 1.0,
+        "support": 0.8333333333333334
+      }
+    },
+    "L06": {
+      "multi_41": {
+        "coverage": 0.5,
+        "support": 0.4722222222222222
+      },
+      "single": {
+        "coverage": 0.5,
+        "support": 0.75
+      },
+      "strong_single": {
+        "coverage": 0.75,
+        "support": 0.875
+      }
+    },
+    "L07": {
+      "single": {
+        "coverage": 0.5,
+        "support": 0.6181818181818182
+      },
+      "strong_single": {
+        "coverage": 0.5,
+        "support": 0.9
+      },
+      "multi_41": {
+        "coverage": 0.8333333333333333,
+        "support": 0.6833333333333333
+      }
+    },
+    "L08": {
+      "strong_single": {
+        "coverage": 1.0,
+        "support": 1.0
+      },
+      "single": {
+        "coverage": 1.0,
+        "support": 0.873015873015873
+      },
+      "multi_41": {
+        "coverage": 0.75,
+        "support": 0.8571428571428571
+      }
+    },
+    "L09": {
+      "multi_41": {
+        "coverage": 0.3333333333333333,
+        "support": 0.4807692307692308
+      },
+      "single": {
+        "coverage": 0.0,
+        "support": 0.34615384615384615
+      },
+      "strong_single": {
+        "coverage": 0.3333333333333333,
+        "support": 0.6153846153846154
+      }
+    },
+    "L10": {
+      "multi_41": {
+        "coverage": 1.0,
+        "support": 0.5902777777777778
+      },
+      "strong_single": {
+        "coverage": 0.3333333333333333,
+        "support": 0.8333333333333333
+      },
+      "single": {
+        "coverage": 1.0,
+        "support": 0.5714285714285714
+      }
+    },
+    "L11": {
+      "strong_single": {
+        "coverage": 1.0,
+        "support": 0.6666666666666666
+      },
+      "single": {
+        "coverage": 0.75,
+        "support": 0.8
+      },
+      "multi_41": {
+        "coverage": 0.75,
+        "support": 0.875
+      }
+    },
+    "L12": {
+      "single": {
+        "coverage": 0.5,
+        "support": 0.875
+      },
+      "strong_single": {
+        "coverage": 1.0,
+        "support": 0.8444444444444444
+      },
+      "multi_41": {
+        "coverage": 1.0,
+        "support": 1.0
+      }
+    },
+    "L13": {
+      "single": {
+        "coverage": 1.0,
+        "support": 1.0
+      },
+      "strong_single": {
+        "coverage": 1.0,
+        "support": 0.7638888888888888
+      },
+      "multi_41": {
+        "coverage": 0.75,
+        "support": 0.5714285714285714
+      }
+    },
+    "L14": {
+      "multi_41": {
+        "coverage": 0.75,
+        "support": 0.875
+      },
+      "strong_single": {
+        "coverage": 0.75,
+        "support": 0.8333333333333334
+      },
+      "single": {
+        "coverage": 0.75,
+        "support": 0.75
+      }
+    },
+    "L15": {
+      "multi_41": {
+        "coverage": 0.6666666666666666,
+        "support": 0.75
+      },
+      "single": {
+        "coverage": 1.0,
+        "support": 1.0
+      },
+      "strong_single": {
+        "coverage": 0.6666666666666666,
+        "support": 1.0
+      }
+    },
+    "L16": {
+      "single": {
+        "coverage": 1.0,
+        "support": 0.6681818181818182
+      },
+      "strong_single": {
+        "coverage": 1.0,
+        "support": 0.875
+      },
+      "multi_41": {
+        "coverage": 1.0,
+        "support": 1.0
+      }
+    },
+    "L17": {
+      "single": {
+        "coverage": 1.0,
+        "support": 0.5608974358974359
+      },
+      "strong_single": {
+        "coverage": 1.0,
+        "support": 0.5357142857142857
+      },
+      "multi_41": {
+        "coverage": 1.0,
+        "support": 0.8
+      }
+    },
+    "L18": {
+      "multi_41": {
+        "coverage": 0.0,
+        "support": 0.7136363636363636
+      },
+      "strong_single": {
+        "coverage": 0.3333333333333333,
+        "support": 0.6547619047619048
+      },
+      "single": {
+        "coverage": 0.0,
+        "support": 0.8452380952380952
+      }
+    }
+  }
+}
