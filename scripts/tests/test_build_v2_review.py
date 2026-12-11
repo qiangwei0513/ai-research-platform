@@ -13,7 +13,7 @@ sys.path[:0] = [str(ROOT / "agent-service"), str(ROOT / "scripts")]
 
 import build_v2_review as reader
 from evaluation import test_version_comparison as fixtures
-from evaluation.version_comparison import score, write_json
+from evaluation.version_comparison import pack, score, write_json
 
 
 class PayloadParser(HTMLParser):
@@ -42,6 +42,7 @@ class ReviewTests(unittest.TestCase):
         fixture = fixtures.Comparison()
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
+        self.fixture = fixture
         self.root, self.packet = fixture.root, fixture.packet
         self.text = (
             '</script><img src=x onerror="alert(1)"> & [1](<https://example.org/Q1>)'
@@ -86,6 +87,39 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(failed["status"], "failed")
         self.assertEqual(failed["grades"], [])
         self.assertEqual(parsed["cases"][1]["metrics"]["new_multi"]["coverage_all"], 0)
+
+    def test_one_page_can_compare_three_and_four_arms_with_distinct_version_labels(
+        self,
+    ):
+        t = self.fixture
+        middle = t.make_intermediate()
+        p = t.root / "four"
+        pack(t.data, t.old, t.new, p, intermediate=middle)
+        t.packet = p
+        rating = p / "public/rater1.csv"
+        t.fill(rating)
+        result = t.root / "four.json"
+        write_json(result, score(t.data, p, [rating]))
+        three = reader.load_suite(
+            "三组", self.packet, self.sc, [self.sheet], "", {"new_multi": "第二次迭代"}
+        )
+        four = reader.load_suite("四组", p, result, [rating], "")
+        parser = PayloadParser()
+        parser.feed(reader.render([three, four]))
+        left, right = json.loads(parser.payload)
+        self.assertEqual(len(left["arm_labels"]), 3)
+        self.assertEqual(left["arm_labels"]["new_multi"], "第二次迭代")
+        self.assertEqual(right["arm_labels"]["new_multi"], "多 Agent v3")
+        self.assertEqual(right["arm_labels"]["intermediate_multi"], "多 Agent v2")
+        self.assertEqual(len(right["paired"]), 6)
+        self.assertEqual(
+            right["cases"][0]["trials"][0]["intermediate_multi"]["text"],
+            "第二版合成报告",
+        )
+        with self.assertRaisesRegex(ValueError, "无效"):
+            reader.load_suite(
+                "三组", self.packet, self.sc, [], "", {"intermediate_multi": "不存在"}
+            )
 
     def test_mixed_scores_and_modified_reports_rejected(self):
         result = reader.read(self.sc)

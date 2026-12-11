@@ -1,4 +1,4 @@
-"""Blind a historical two-arm run and a new multi-only run, then score all three arms."""
+"""Blind a paired baseline and one or two multi-only runs, then score all arms together."""
 
 import argparse
 import csv
@@ -7,11 +7,28 @@ import math
 import secrets
 import statistics
 from collections import defaultdict
+from itertools import combinations
 from pathlib import Path
 
 from .corpus import digest, lines, load_data
 
 ARMS = ("single", "legacy_multi", "new_multi")
+FOUR_ARMS = ("single", "legacy_multi", "intermediate_multi", "new_multi")
+
+
+def packet_arms(meta):
+    """Schema 1 is the original three-arm archive; schema 2 adds an intermediate run."""
+    if meta["schema_version"] == 1 and set(meta["runs"]) == {"legacy", "new"}:
+        return ARMS
+    if meta["schema_version"] == 2 and set(meta["runs"]) == {
+        "legacy",
+        "intermediate",
+        "new",
+    }:
+        return FOUR_ARMS
+    raise ValueError("Unexpected packet version or set of runs")
+
+
 MATCH = (
     "schema_version",
     "report_instruction",
@@ -163,8 +180,8 @@ def checked_cost(row):
     return cost
 
 
-def read_trials(run, manifest, is_new):
-    arms = ["multi"] if is_new else ["single", "multi"]
+def read_trials(run, manifest, multi_label):
+    arms = ["single", "multi"] if multi_label == "legacy_multi" else ["multi"]
     remaining = {
         (c, i, a)
         for c in manifest["cases"]
@@ -184,26 +201,46 @@ def read_trials(run, manifest, is_new):
             or ((s == "ok") != bool(report.strip()))
         ):
             raise ValueError("Invalid report or trial status")
-        label = (
-            "new_multi" if is_new else "legacy_multi" if arm == "multi" else "single"
-        )
+        label = multi_label if arm == "multi" else "single"
         result.append((cid, i, label, s, report, checked_cost(r)))
     if remaining:
         raise ValueError("Incomplete trials; finish the generation run before packing")
     return result
 
 
-def pack(data, legacy, new, out):
+def pack(data, legacy, new, out, intermediate=None):
     cases, docs = load_data(data)
     gold = read_gold(data, docs)
     qmap = {c["id"]: c["question"] for c in cases}
     hashes = data_hashes(data)
-    old, fresh = [read_json(p / "manifest.json") for p in (legacy, new)]
-    check_manifests(old, fresh, hashes, set(qmap))
+    folders = [("legacy", legacy)]
+    if intermediate is not None:
+        folders.append(("intermediate", intermediate))
+    folders.append(("new", new))
+    if len({run.resolve() for _, run in folders}) != len(folders):
+        raise ValueError("Each version must come from a distinct run")
+    runs = [(name, read_json(run / "manifest.json"), run) for name, run in folders]
+    old = runs[0][1]
+    for _, m, _ in runs[1:]:
+        check_manifests(old, m, hashes, set(qmap))
     selected = old["cases"]
     if not set(selected) <= set(gold):
         raise ValueError("Missing gold for selected cases")
-    rows = read_trials(legacy, old, False) + read_trials(new, fresh, True)
+    provenance = {
+        name: {
+            "code_sha256": m["code_sha256"],
+            "parallel": m["parallel"],
+            "order_seed": m["order_seed"],
+            "manifest_sha256": digest(run / "manifest.json"),
+            "raw_sha256": digest(run / "raw.jsonl"),
+        }
+        for name, m, run in runs
+    }
+    if len(
+        {(v["manifest_sha256"], v["raw_sha256"]) for v in provenance.values()}
+    ) != len(runs):
+        raise ValueError("Each version must come from a distinct run, not a copy")
+    rows = [r for name, m, run in runs for r in read_trials(run, m, name + "_multi")]
     secrets.SystemRandom().shuffle(rows)
     refs = [
         {"case_id": c, "question": qmap[c], "points": gold[c], "documents": docs[c]}
@@ -249,20 +286,11 @@ def pack(data, legacy, new, out):
     write_json(
         private / "manifest.json",
         {
-            "schema_version": 1,
+            "schema_version": 1 if intermediate is None else 2,
             "data_hashes": hashes,
             "artifacts": {x: digest(out / x) for x in SEALED},
             "conditions": {k: old[k] for k in MATCH},
-            "runs": {
-                name: {
-                    "code_sha256": m["code_sha256"],
-                    "parallel": m["parallel"],
-                    "order_seed": m["order_seed"],
-                    "manifest_sha256": digest(run / "manifest.json"),
-                    "raw_sha256": digest(run / "raw.jsonl"),
-                }
-                for name, m, run in (("legacy", old, legacy), ("new", fresh, new))
-            },
+            "runs": provenance,
         },
     )
 
@@ -317,16 +345,22 @@ def summary(values):
 
 def score(data, packet, raters=()):
     meta = read_json(packet / "private" / "manifest.json")
-    if (
-        meta["schema_version"] != 1
-        or meta["data_hashes"] != data_hashes(data)
-        or meta["artifacts"] != {x: digest(packet / x) for x in SEALED}
-    ):
+    arms = packet_arms(meta)
+    if meta["data_hashes"] != data_hashes(data) or meta["artifacts"] != {
+        x: digest(packet / x) for x in SEALED
+    }:
         raise ValueError(
             "Data, blind key or reviewed reports/reference changed after packing"
         )
     keyrows = list(lines(packet / "private" / "blind-key.jsonl"))
     keys = {r["blind_id"]: r for r in keyrows}
+    cids, repeats = meta["conditions"]["cases"], meta["conditions"]["repeats"]
+    trials = {(r["case_id"], r["repeat"], r["arm"]) for r in keyrows}
+    expected = {(c, i, a) for c in cids for i in range(1, repeats + 1) for a in arms}
+    if len(keys) != len(keyrows) or len(keyrows) != len(expected) or trials != expected:
+        raise ValueError(
+            "Blind key does not contain exactly one row per case, repeat and arm"
+        )
     _, docs = load_data(data)
     grades = read_ratings(raters, keys, read_gold(data, docs))
     cells = defaultdict(list)
@@ -342,8 +376,7 @@ def score(data, packet, raters=()):
                 support_completed=average(g[1] for g in grades[bid]),
             )
         cells[r["case_id"], r["arm"]].append(vals)
-    cids = meta["conditions"]["cases"]
-    per_case = [{"case_id": c, **{a: summary(cells[c, a]) for a in ARMS}} for c in cids]
+    per_case = [{"case_id": c, **{a: summary(cells[c, a]) for a in arms}} for c in cids]
     result = {
         "case_count": len(cids),
         "attempts": len(keyrows),
@@ -351,10 +384,10 @@ def score(data, packet, raters=()):
         "conditions": meta["conditions"],
         "runs": meta["runs"],
         "per_case": per_case,
-        "arms": {a: summary([row[a] for row in per_case]) for a in ARMS},
+        "arms": {a: summary([row[a] for row in per_case]) for a in arms},
     }
     den = {}
-    for a in ARMS:
+    for a in arms:
         group = [r for c in cids for r in cells[c, a]]
         den[a] = {
             "attempts": len(group),
@@ -382,11 +415,9 @@ def score(data, packet, raters=()):
     )
     if raters:
         paired = {}
-        for a, b in (
-            ("new_multi", "legacy_multi"),
-            ("new_multi", "single"),
-            ("legacy_multi", "single"),
-        ):
+        # Newer minus earlier, including all six unique pairs in a four-arm packet.
+        # For the historical three-arm order this also preserves the serialized output.
+        for a, b in combinations(reversed(arms), 2):
             diffs = [c[a]["coverage_all"] - c[b]["coverage_all"] for c in per_case]
             paired[f"{a}_vs_{b}"] = {
                 "first_arm": a,
@@ -409,6 +440,11 @@ def main():
     )
     for flag in ("data", "legacy", "new", "out"):
         pack_cli.add_argument("--" + flag, type=Path, required=True)
+    pack_cli.add_argument(
+        "--intermediate",
+        type=Path,
+        help="Optional matching --only-arm multi run between the legacy and new versions",
+    )
     score_cli = subs.add_parser(
         "score", help="Aggregate cost and any independently completed score sheets"
     )
@@ -417,7 +453,7 @@ def main():
     score_cli.add_argument("--rater", type=Path, action="append", default=[])
     a = p.parse_args()
     if a.operation == "pack":
-        pack(a.data, a.legacy, a.new, a.out)
+        pack(a.data, a.legacy, a.new, a.out, intermediate=a.intermediate)
     else:
         if a.out.resolve().is_relative_to((a.pack / "public").resolve()):
             raise ValueError(

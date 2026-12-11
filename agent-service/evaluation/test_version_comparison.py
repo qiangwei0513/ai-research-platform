@@ -1,6 +1,9 @@
 import asyncio
 import csv
+import hashlib
 import json
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -10,7 +13,15 @@ from unittest.mock import AsyncMock, patch
 
 from .corpus import digest, lines
 from .run import execute, options
-from .version_comparison import ARMS, MATCH, pack, score, write_json, write_rows
+from .version_comparison import (
+    ARMS,
+    FOUR_ARMS,
+    MATCH,
+    pack,
+    score,
+    write_json,
+    write_rows,
+)
 
 
 class Comparison(unittest.TestCase):
@@ -110,6 +121,24 @@ class Comparison(unittest.TestCase):
     def make(self):
         pack(self.data, self.old, self.new, self.packet)
 
+    def make_intermediate(self):
+        middle = self.root / "middle"
+        middle.mkdir()
+        write_json(middle / "manifest.json", {**self.fresh, "code_sha256": "c" * 64})
+        records = []
+        for row in lines(self.new / "raw.jsonl"):
+            failed = row["repeat"] == 2 and row["case_id"] == "Q1"
+            records.append(
+                {
+                    **row,
+                    "status": "failed" if failed else "ok",
+                    "duration_s": 3,
+                    "report": "" if failed else "第二版合成报告",
+                }
+            )
+        write_rows(middle / "raw.jsonl", records)
+        return middle
+
     def fill(self, path, *, reverse=False):
         key = {
             k["blind_id"]: k for k in lines(self.packet / "private" / "blind-key.jsonl")
@@ -121,7 +150,8 @@ class Comparison(unittest.TestCase):
         for r in rows:
             k = key[r["blind_id"]]
             present = k["arm"] == "new_multi" or (
-                k["arm"] == "legacy_multi" and k["case_id"] == "Q2"
+                k["arm"] in ("legacy_multi", "intermediate_multi")
+                and k["case_id"] == "Q2"
             )
             if reverse:
                 present = not present
@@ -181,6 +211,126 @@ class Comparison(unittest.TestCase):
         self.assertEqual(combined["rater_count"], 2)
         self.assertEqual(combined["arms"]["new_multi"]["coverage_all"], 0.25)
         self.assertEqual(combined["arms"]["single"]["coverage_all"], 0.375)
+
+    def test_three_arm_score_serialization_stays_compatible(self):
+        self.make()
+        csv_path = self.packet / "public/rater1.csv"
+        self.fill(csv_path)
+        # These digests come from the original three-arm scorer on this fixture.
+        # Ignore platform-dependent input file hashes and CRLF, preserving everything else.
+        for reviewers, expected in (
+            ([], "7fcc1532c62a91e8c0ba8113e45d1c1404f7f043938e93a0df45898c44d4b91c"),
+            (
+                [csv_path],
+                "f1a42f38d910f7feacf08582cbe964a071eae158d5ceaf28d9f9b15506bfd64d",
+            ),
+        ):
+            path = self.root / f"three-{len(reviewers)}.json"
+            write_json(path, score(self.data, self.packet, reviewers))
+            raw = path.read_bytes().replace(b"\r\n", b"\n")
+            raw = re.sub(rb'("[a-z]+_sha256": ")[0-9a-f]{64}"', rb'\1HASH"', raw)
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), expected)
+
+    def test_four_arm_blinding_cost_and_paired_coverage(self):
+        middle = self.make_intermediate()
+        cmd = [sys.executable, "-m", "evaluation.version_comparison"]
+        subprocess.run(
+            [
+                *cmd,
+                "pack",
+                "--data",
+                self.data,
+                "--legacy",
+                self.old,
+                "--intermediate",
+                middle,
+                "--new",
+                self.new,
+                "--out",
+                self.packet,
+            ],
+            check=True,
+        )
+        public = list(lines(self.packet / "public/reports.jsonl"))
+        self.assertEqual(len(public), 16)
+        self.assertTrue(
+            all(
+                set(r) == {"blind_id", "case_id", "question", "status", "report"}
+                for r in public
+            )
+        )
+        self.assertTrue(
+            all(set(r).isdisjoint({"arm", "repeat", "code_sha256"}) for r in public)
+        )
+        path = self.packet / "public/rater1.csv"
+        self.fill(path)
+        target = self.root / "four.json"
+        subprocess.run(
+            [
+                *cmd,
+                "score",
+                "--data",
+                self.data,
+                "--pack",
+                self.packet,
+                "--rater",
+                path,
+                "--out",
+                target,
+            ],
+            check=True,
+            capture_output=True,
+        )
+        rated = json.loads(target.read_text())
+        self.assertEqual(tuple(rated["arms"]), FOUR_ARMS)
+        self.assertEqual(tuple(rated["runs"]), ("legacy", "intermediate", "new"))
+        self.assertEqual(rated["attempts"], 16)
+        self.assertEqual(rated["arms"]["intermediate_multi"]["seconds"], 3)
+        self.assertEqual(rated["denominators"]["intermediate_multi"]["completed"], 3)
+        paired = rated["paired_case_coverage"]
+        self.assertEqual(len(paired), 6)
+        self.assertEqual(
+            paired["new_multi_vs_intermediate_multi"],
+            {
+                "first_arm": "new_multi",
+                "second_arm": "intermediate_multi",
+                "mean_delta": 0,
+                "cases": 2,
+                "wins": 1,
+                "ties": 0,
+                "losses": 1,
+            },
+        )
+        self.assertIn("legacy_multi_vs_single", paired)
+        self.assertNotIn("paired_case_coverage", score(self.data, self.packet))
+
+    def test_intermediate_requires_matching_distinct_complete_run(self):
+        p = self.make_intermediate()
+
+        def assemble(middle):
+            return pack(self.data, self.old, self.new, self.packet, intermediate=middle)
+
+        for field in (*MATCH, "only_arm"):
+            with self.subTest(field=field):
+                (p / "manifest.json").write_text(
+                    json.dumps({**self.fresh, field: None})
+                )
+                with self.assertRaises(ValueError):
+                    assemble(p)
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            assemble(self.new)
+        copied = self.root / "copy"
+        shutil.copytree(self.new, copied)
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            assemble(copied)
+        (p / "manifest.json").write_text(json.dumps(self.fresh))
+        raw = p / "raw.jsonl"
+        records = list(lines(raw))
+        raw.unlink()
+        write_rows(raw, records[:-1])
+        with self.assertRaisesRegex(ValueError, "Incomplete"):
+            assemble(p)
+        self.assertFalse(self.packet.exists())
 
     def test_manifest_and_matrix_mismatch_rejected(self):
         p = self.new / "manifest.json"

@@ -7,3 +7,19 @@
 K 集是本次最后一次新题评估。不基于 K 的强弱项再改生成代码，不追加筛选有利题目的结论。两名独立 AI 评阅者只阅读匿名报告、题中材料和评分点，分别判断表述与节内引文。每份成稿先平均两人评分，再按题等权求组均值。全部失败照样计入完成率和覆盖率，支持率只统计可评价的成稿。三个模型版本的区别是整套工作流，不构成每个模块的消融。
 
 数据目录 `legacy/` 含单 Agent 和 v1，`intermediate/` 为 v2，`final/` 为 v3。每个目录的 `manifest.json` 和 `raw.jsonl` 给出运行条件和每次尝试。盲评只能发 `pack/public/`，揭盲后可查 `pack/private/`、`ratings/` 和 `scores.json`。另见[最终说明及审核入口](../../docs/topic14/v3-最终报告.md)。
+
+
+## 复现及重新评分
+
+以下命令从带 Git 历史的项目根目录执行。默认模型为本机 Ollama 的 Qwen3 4B Instruct 2507 Q4_K_M。新旧生成代码按冻结提交导出，共用锁定的依赖、兼容 API 和模型服务。生成会调用模型，评分复算无需模型。输出路径应不存在。
+
+```sh
+bash scripts/run_v2_comparison.sh final /tmp/topic14-four-way-rerun
+
+cd agent-service
+uv sync --locked
+.venv/bin/python -m evaluation.version_comparison score \
+  --data ../eval/holdout-v3 --pack ../eval/results-v3/pack \
+  --rater ../eval/results-v3/ratings/a.csv --rater ../eval/results-v3/ratings/b.csv \
+  --out /tmp/topic14-four-way-score.json
+```

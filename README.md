@@ -8,7 +8,7 @@
 
 ## 第十四题审核入口
 
-当前分支使用三个模型角色完成调研。先看[新版写作流程](docs/topic14/v2-写作流程设计.md)，再看[三版实验结果](docs/topic14/v2-实验结果.md)和可离线打开的[逐题报告对照页](docs/topic14/三版报告对照.html)。[失分复盘](docs/topic14/v2-失分复盘.md)解释为什么改流程，[运行说明书](docs/topic14/说明书.md)提供演示和测试命令。
+当前分支以 Planner、Evidence Analyst、Writer、Factual Editor 四个模型角色协作。先看[最终实验与选择建议](docs/topic14/v3-最终报告.md)，再打开[四组报告离线对照页](docs/topic14/四组报告对照.html)查阅成稿、引用和评语。[最终版写作流程](docs/topic14/v3-写作流程.md)说明角色分工；[第一次改造](docs/topic14/v2-实验结果.md)保留了效果不佳的实验。[运行说明书](docs/topic14/说明书.md)提供演示和测试命令。
 
 ## 先看哪里
 
@@ -21,7 +21,7 @@
 | 3 | [service/tasks.go](backend/internal/service/tasks.go) → [research/cache.py](agent-service/research/cache.py) | 缓存键、TTL、回源、一致性；两处缓存分别缓存什么 |
 | 4 | [async_tasks.go](backend/internal/handler/async_tasks.go) → [jobs.go](backend/internal/repository/jobs.go) → [service/worker.go](backend/internal/service/worker.go) | 状态机、outbox、Redis Streams、幂等、租约、重试与取消 |
 | 5 | [handler/events.go](backend/internal/handler/events.go) → [events.js](frontend/assets/events.js) | 持久化事件、SSE、游标补发与前端恢复 |
-| 6 | [workflow.py](agent-service/research/workflow.py) → [searcher.py](agent-service/research/searcher.py) → [writer_agent.py](agent-service/research/writer_agent.py) | Planner → 并行检索 → Evidence Analyst → Writer、结构化输出与引用校验 |
+| 6 | [workflow.py](agent-service/research/workflow.py) → [searcher.py](agent-service/research/searcher.py) → [writer_agent.py](agent-service/research/writer_agent.py) | Planner → 并行检索 → Evidence Analyst → Writer → Factual Editor、结构化输出与引用校验 |
 | 7 | [limits.go](backend/limits.go) → [observability.go](backend/internal/repository/observability.go) → [telemetry.py](agent-service/research/telemetry.py) | 并发、日额度、关联日志、指标和用量边界 |
 
 详细阅读路线和 V3～V9 面试资料保存在项目旁边的 `/Users/luananwei/web/项目文档`，从 `00-代码学习路线.md` 开始。模块索引见 [Go 后端](backend/README.md)、[Python Agent](agent-service/README.md)、[前端](frontend/README.md)。

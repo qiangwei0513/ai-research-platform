@@ -16,12 +16,12 @@ POST /research                      POST /research/review（Go 的审批阶段�
                           ↓
                      Evidence Analyst 核对原始片段
                           ↓
-                     Writer 撰写并按需复核 → 渲染报告
+                     Writer 撰写 → Factual Editor 复核 → 渲染报告
                           ↓
                      JSON 或面向 Worker 的 NDJSON 进度与结果
 ```
 
-深入研究的三个模型角色是 Planner、Evidence Analyst、Writer。检索程序执行计划中确定的词，证据分析位于已有的 `search` 进度阶段。「协作记录」可查看各角色的消息头，「参考来源」可以按写作编号核对原文。完整的写作流程、消息版本和失败边界见[研究写作与消息协议](../docs/agent-protocol.md)，人工介入见[审批流程](../docs/human-review.md)。
+深入研究的四个模型角色是 Planner、Evidence Analyst、Writer、Factual Editor。检索程序执行计划中确定的词，证据分析位于已有的 `search` 进度阶段。「协作记录」可查看各角色的消息头，「参考来源」可以按写作编号核对原文。完整的写作流程、消息版本和失败边界见[研究写作与消息协议](../docs/agent-protocol.md)，人工介入见[审批流程](../docs/human-review.md)。
 
 | 文件 | 职责与阅读重点 |
 | --- | --- |
@@ -34,6 +34,7 @@ POST /research                      POST /research/review（Go 的审批阶段�
 | [research/source_merge.py](research/source_merge.py)、[research/web_search.py](research/web_search.py) | 合并同 URL 的来源，管理 Tavily 调用、重试与预算 |
 | [research/evidence_agent.py](research/evidence_agent.py) | 提取待答事项、逐来源核实原句、超时或未匹配时保留有界原文 |
 | [research/numeric_evidence.py](research/numeric_evidence.py)、[research/writer_agent.py](research/writer_agent.py) | 有明确关系的数值候选、起草、按需复核与文内来源编号 |
+| [research/factual_editor.py](research/factual_editor.py)、[research/review_types.py](research/review_types.py) | 独立核对草稿、验证引文及算式、保存修改前后文本 |
 | [research/cache.py](research/cache.py)、[research/timeouts.py](research/timeouts.py) | 搜索缓存、绕过缓存、阶段及总超时 |
 | [research/progress.py](research/progress.py)、[research/streaming.py](research/streaming.py) | 请求隔离、NDJSON 队列、心跳与断连 |
 | [research/telemetry.py](research/telemetry.py)、[research/__init__.py](research/__init__.py) | 模型设置、用量、结构化日志、可选追踪和 .env 加载 |

@@ -52,3 +52,15 @@
 - `paired_case_coverage` 比较新版多 Agent 对旧版多 Agent、新版多 Agent 对单 Agent、旧版多 Agent 对单 Agent。每组比较的 `mean_delta` 表示第一组减第二组的逐题覆盖率差均值；`wins`、`ties` 和 `losses` 是从第一组看逐题胜、平、负的次数。重复报告不会被当作独立题目。
 
 评分程序不能验证评阅者身份或独立性。使用机器评分时应另行披露评分模型、配置和实际执行方式。分开报告开发集与留出集；开发过程中看过的题目不提供独立的泛化证据。
+
+## 将两个改造版本一同盲评
+
+最终套件在相同的新题上比较四组。历史双组运行放在 `--legacy`，两个只运行多 Agent 的目录分别放在 `--intermediate` 和 `--new`。三组旧包继续可用。四组包记录 `single`、`legacy_multi`、`intermediate_multi` 和 `new_multi`，评分会给出全部六种按题配对。可用以下命令打包。
+
+```sh
+.venv/bin/python -m evaluation.version_comparison pack --data ../eval/holdout-v3 \
+  --legacy ../eval/results-v3/legacy --intermediate ../eval/results-v3/intermediate \
+  --new ../eval/results-v3/final --out /tmp/topic14-new-four-way-packet
+```
+
+新创建的盲包会使用新的匿名编号。复核已归档的评分时请使用匹配的原包，不能将旧评分表投给新包。[运行与复核方法](../../eval/results-v3/README.md)。

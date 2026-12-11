@@ -6,6 +6,7 @@ Usage:
         --suite 独立留出集 OTHER_PACK OTHER_SCORE.json --out review.html
     # Optionally repeat --rater SUITE CSV for each sheet used to compute a score.
     # Optionally give context with --review-note SUITE TEXT.
+    # Override historical version labels with --arm-label SUITE new_multi "多 Agent v3".
 """
 
 import argparse
@@ -17,6 +18,7 @@ import statistics
 from pathlib import Path
 
 ARMS = ("single", "legacy_multi", "new_multi")
+FOUR_ARMS = ("single", "legacy_multi", "intermediate_multi", "new_multi")
 SEALED = ("public/reports.jsonl", "public/reference.jsonl", "private/blind-key.jsonl")
 COST = ("seconds", "model_calls", "searches", "tokens")
 
@@ -90,12 +92,31 @@ def load_sheet(path, keys, refs):
     return result
 
 
-def load_suite(label, packet, score_path, raters, note):
+def load_suite(label, packet, score_path, raters, note, names=None):
     meta = read(packet / "private/manifest.json")
     hashes = {f: hashlib.sha256((packet / f).read_bytes()).hexdigest() for f in SEALED}
+    layout = {
+        1: (ARMS, {"legacy", "new"}),
+        2: (FOUR_ARMS, {"legacy", "intermediate", "new"}),
+    }.get(meta["schema_version"])
     require(
-        meta["schema_version"] == 1 and hashes == meta["artifacts"],
+        layout and set(meta["runs"]) == layout[1] and hashes == meta["artifacts"],
         f"{label} 盲评包校验失败",
+    )
+    arms = layout[0]
+    arm_names = {"single": "单 Agent", "legacy_multi": "多 Agent v1"}
+    if "intermediate_multi" in arms:
+        arm_names["intermediate_multi"] = "多 Agent v2"
+    arm_names["new_multi"] = (
+        "多 Agent v3" if "intermediate_multi" in arms else "多 Agent v2"
+    )
+    require(
+        all(a in arms and name.strip() for a, name in (names or {}).items()),
+        f"{label} 实验组或显示名称无效",
+    )
+    arm_names.update(names or {})
+    require(
+        len(set(arm_names.values())) == len(arms), f"{label} 实验组显示名称不可重复"
     )
     sc = read(score_path)
     require(
@@ -113,8 +134,8 @@ def load_suite(label, packet, score_path, raters, note):
         and repeats > 0
         and set(cids) == set(ref) == set(scores)
         and set(rep) == set(keys)
-        and len(keys) == sc["attempts"] == len(cids) * repeats * len(ARMS)
-        and set(sc["arms"]) == set(sc["denominators"]) == set(ARMS),
+        and len(keys) == sc["attempts"] == len(cids) * repeats * len(arms)
+        and set(sc["arms"]) == set(sc["denominators"]) == set(arms),
         f"{label} 题目或报告数量不一致",
     )
     require(
@@ -134,7 +155,7 @@ def load_suite(label, packet, score_path, raters, note):
             cid in ref
             and type(r) is int
             and 1 <= r <= repeats
-            and a in ARMS
+            and a in arms
             and ok in ("ok", "failed")
             and ok == report["status"]
             and cid == report["case_id"]
@@ -147,8 +168,8 @@ def load_suite(label, packet, score_path, raters, note):
         matrix[cid, r, a] = {**key, "text": report["report"], "grades": grades}
     cases = []
     for cid in cids:
-        trials = [{a: matrix[cid, r, a] for a in ARMS} for r in range(1, repeats + 1)]
-        for arm in ARMS:
+        trials = [{a: matrix[cid, r, a] for a in arms} for r in range(1, repeats + 1)]
+        for arm in arms:
             group = [trial[arm] for trial in trials]
             expected = {k: mean(t[k] for t in group) for k in COST}
             expected["completion"] = mean(t["status"] == "ok" for t in group)
@@ -206,8 +227,22 @@ def load_suite(label, packet, score_path, raters, note):
                 == (scored_reports, scored_cases, len(cids)),
                 f"{label} {arm} 评分分母不匹配",
             )
-    for pair in sc.get("paired_case_coverage", {}).values():
+    comparisons = sc.get("paired_case_coverage", {})
+    pairs = (
+        {(a, b) for i, a in enumerate(arms) for b in arms[:i]}
+        if sc["rater_count"]
+        else set()
+    )
+    require(
+        set(comparisons) == {f"{a}_vs_{b}" for a, b in pairs},
+        f"{label} 配对项缺失或多余",
+    )
+    for key, pair in comparisons.items():
         first, second = pair["first_arm"], pair["second_arm"]
+        require(
+            (first, second) in pairs and key == f"{first}_vs_{second}",
+            f"{label} 配对项错位",
+        )
         diffs = [
             scores[c][first]["coverage_all"] - scores[c][second]["coverage_all"]
             for c in cids
@@ -237,6 +272,7 @@ def load_suite(label, packet, score_path, raters, note):
     return {
         "label": label,
         "note": note,
+        "arm_labels": arm_names,
         "cases": cases,
         **summary,
         "paired": list(sc.get("paired_case_coverage", {}).values()),
@@ -255,18 +291,19 @@ nav,.controls{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:1r
 .scroll{overflow-x:auto;margin:.65rem 0}table{width:100%;border-collapse:collapse;background:white;font-variant-numeric:tabular-nums;font-size:.92rem}
 td,th{padding:.55rem .7rem;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}thead th{background:#e7eeea}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.85rem;margin:1rem 0}
+.cards.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 article,details.panel{background:white;border:1px solid var(--line);border-radius:.55rem;padding:.9rem 1rem}
-article{border-top:4px solid #546d87}article:nth-child(2){border-top-color:#9b784e}article:nth-child(3){border-top-color:var(--teal)}
+article{border-top:4px solid #546d87}article.legacy_multi{border-top-color:#9b784e}article.intermediate_multi{border-top-color:#7763a4}article.new_multi{border-top-color:var(--teal)}
 h3,h4{margin:.25rem 0 .5rem}details{margin:.55rem 0}summary{color:var(--teal);font-weight:600}
 .note{color:#486164}.report,.source,.review,.raw{overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.7}
 a{color:#075d5a}.raw{font-family:ui-monospace,monospace;font-size:.9rem}ol{padding-left:1.5rem}.docs details{border-bottom:1px solid var(--line);padding:.35rem 0}
-@media(max-width:62rem){.cards{grid-template-columns:1fr}}@media print{nav,.controls{display:none}.cards{display:block}article{break-inside:auto}body{background:white}}
+@media(max-width:78rem){.cards.four{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:62rem){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:46rem){.cards,.cards.four{grid-template-columns:1fr}}@media print{nav,.controls{display:none}.cards{display:block}article{break-inside:auto}body{background:white}}
 """
 
 HTML = """<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>三组写作报告对照</title><style>__CSS__</style><main>
-<header><small>题目十四 / 实验复核</small><h1>三组写作报告对照</h1><p>选择数据集、题目和轮次，可并排查阅原报告、对照必答点，并核对固定材料中的引文。</p></header>
+<title>写作报告版本对照</title><style>__CSS__</style><main>
+<header><small>题目十四 / 实验复核</small><h1>写作报告版本对照</h1><p>选择数据集、题目和轮次，可并排查阅原报告、对照必答点，并核对固定材料中的引文。</p></header>
 <noscript>请启用本地 JavaScript 查看报告。页面不会连接网络。</noscript>
 <nav id="tabs" aria-label="选择数据集"></nav><section id="overview" aria-live="polite"></section>
 <div class="controls"><label>题目<select id="cases"></select></label><label>轮次<select id="repeats"></select></label></div>
@@ -275,8 +312,7 @@ HTML = """<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="vi
 JS = r"""
 'use strict';
 const data=JSON.parse(document.getElementById('data').textContent);
-const arms={single:'单 Agent',legacy_multi:'旧版多 Agent',new_multi:'新版多 Agent'};
-const armKeys=Object.keys(arms), by=id=>document.getElementById(id);
+const by=id=>document.getElementById(id);
 const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n};
 const add=(p,tag,txt,cls)=>p.appendChild(el(tag,txt,cls));
 const fmt=(v,n=1)=>v==null?'—':v.toLocaleString('zh-CN',{maximumFractionDigits:n});
@@ -292,8 +328,9 @@ function table(parent,heads,rows){
 function box(p,title,cls='panel'){const d=add(p,'details',null,cls);add(d,'summary',title);return d;}
 function resetOptions(select,labels){select.replaceChildren(...labels.map((t,i)=>{const o=el('option',t);o.value=i;return o}));}
 function drawSummary(s){
+ const arms=s.arm_labels, armKeys=Object.keys(arms);
  const p=by('overview');p.replaceChildren();add(p,'h2',s.label+' · 整体结果');
- const c=s.conditions;add(p,'p',s.case_count+' 道题，每题每组 '+c.repeats+' 轮，共 '+s.attempts+' 次尝试。使用 '+c.model+'，计分表 '+s.rater_count+' 份。');
+ const c=s.conditions;add(p,'p',armKeys.length+' 个实验组，'+s.case_count+' 道题，每题每组 '+c.repeats+' 轮，共 '+s.attempts+' 次尝试。使用 '+c.model+'，计分表 '+s.rater_count+' 份。');
  if(s.note)add(p,'p',s.note,'note');
  table(p,['实验组',...metricNames],armKeys.map(a=>[arms[a],...metrics(s.arms[a])]));
  const d=box(p,'评分口径、分母与实验条件');
@@ -320,15 +357,16 @@ function report(p,text,docs){
  main.append(document.createTextNode(text.slice(pos)));add(box(p,'查看未加工的原报告',''),'pre',text,'raw');
 }
 function drawCase(s){
+ const arms=s.arm_labels, armKeys=Object.keys(arms);
  const c=s.cases[Number(by('cases').value)], j=Number(by('repeats').value);
  const p=by('detail');p.replaceChildren();add(p,'h2',c.case_id+' · '+c.question);
  const d=box(p,'本题各组均值（含本题所有轮次）');
  table(d,['实验组',...metricNames],armKeys.map(a=>[arms[a],...metrics(c.metrics[a])]));
  const ref=box(p,'必答点与依据材料 · '+c.points.length+' 项');const ol=add(ref,'ol');
  c.points.forEach(x=>add(ol,'li',x.id+'　'+x.text+'　〔'+x.sources.join('、')+'〕'));
- const cards=add(p,'div',null,'cards');
+ const cards=add(p,'div',null,armKeys.length===4?'cards four':'cards');
  armKeys.forEach(a=>{
-   const t=c.trials[j][a], card=add(cards,'article');add(card,'h3',arms[a]);add(card,'small',t.blind_id);
+   const t=c.trials[j][a], card=add(cards,'article',null,a);add(card,'h3',arms[a]);add(card,'small',t.blind_id);
    add(card,'p',(t.status==='ok'?'已完成':'生成失败')+' · '+fmt(t.seconds)+' 秒 · 模型 '+fmt(t.model_calls)+' 次 · 检索 '+fmt(t.searches)+' 次 · '+fmt(t.tokens)+' Token','note');
    if(t.status!=='ok'){add(card,'p','此轮没有报告。评分时必答点覆盖率计零，主张支持率无有效分母。');return;}
    const g=box(card,'查看本报告的评分','');
@@ -378,6 +416,14 @@ def main():
     p.add_argument(
         "--review-note", nargs=2, action="append", default=[], metavar=("LABEL", "TEXT")
     )
+    p.add_argument(
+        "--arm-label",
+        nargs=3,
+        action="append",
+        default=[],
+        metavar=("LABEL", "ARM", "TEXT"),
+        help="Override a version label for this suite only",
+    )
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args()
     labels = [x[0] for x in args.suite]
@@ -390,6 +436,14 @@ def main():
             all(x in labels for x, _ in args.rater + args.review_note),
             "评分选项中存在未知数据集标签",
         )
+        aliases = {}
+        for label, arm, name in args.arm_label:
+            group = aliases.setdefault(label, {})
+            require(
+                label in labels and arm not in group,
+                "实验组显示名称对应未知数据集或重复设置",
+            )
+            group[arm] = name
         notes = dict(args.review_note)
         require(len(notes) == len(args.review_note), "同一数据集不能重复添加说明")
         target = args.out.resolve()
@@ -408,6 +462,7 @@ def main():
                     Path(score),
                     [Path(path) for suite, path in args.rater if suite == label],
                     notes.get(label, ""),
+                    aliases.get(label),
                 )
             )
         target.parent.mkdir(parents=True, exist_ok=True)

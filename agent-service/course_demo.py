@@ -14,7 +14,7 @@ from starlette.responses import JSONResponse
 
 ROOT = Path(__file__).resolve().parents[1]
 cases, documents = [], {}
-for directory in (ROOT / "eval", ROOT / "eval" / "holdout-v2"):
+for directory in (ROOT / "eval", ROOT / "eval" / "holdout-v2", ROOT / "eval" / "holdout-v3"):
     questions, grouped = load_data(directory)
     if documents.keys() & grouped.keys():
         raise ValueError("课程材料包含重复题号")
