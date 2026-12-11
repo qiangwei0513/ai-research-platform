@@ -1,0 +1,85 @@
+{
+  "counts": {
+    "attempts": 12,
+    "successful": 10,
+    "verified_evidence_excerpts": 33,
+    "editor_reviewed": 10,
+    "editor_unavailable": 0,
+    "reports_with_accepted_edits": 4,
+    "accepted_edits": 8,
+    "rejected_edits": 6,
+    "accepted_edits_with_arithmetic": 1
+  },
+  "per_case": [
+    {
+      "case_id": "K12",
+      "repeat": 1,
+      "review": "reviewed",
+      "accepted": 3,
+      "rejected": 0
+    },
+    {
+      "case_id": "K11",
+      "repeat": 1,
+      "review": "reviewed",
+      "accepted": 2,
+      "rejected": 0
+    },
+    {
+      "case_id": "K10",
+      "repeat": 1,
+      "review": "reviewed",
+      "accepted": 0,
+      "rejected": 1
+    },
+    {
+      "case_id": "K07",
+      "repeat": 1,
+      "review": "reviewed",
+      "accepted": 0,
+      "rejected": 1
+    },
+    {
+      "case_id": "K04",
+      "repeat": 1,
+      "review": "reviewed",
+      "accepted": 0,
+      "rejected": 1
+    },
+    {
+      "case_id": "K06",
+      "repeat": 1,
+      "review": "reviewed",
+      "accepted": 2,
+      "rejected": 1
+    },
+    {
+      "case_id": "K09",
+      "repeat": 1,
+      "review": "reviewed",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "case_id": "K05",
+      "repeat": 1,
+      "review": "reviewed",
+      "accepted": 0,
+      "rejected": 1
+    },
+    {
+      "case_id": "K03",
+      "repeat": 1,
+      "review": "reviewed",
+      "accepted": 1,
+      "rejected": 0
+    },
+    {
+      "case_id": "K08",
+      "repeat": 1,
+      "review": "reviewed",
+      "accepted": 0,
+      "rejected": 1
+    }
+  ]
+}

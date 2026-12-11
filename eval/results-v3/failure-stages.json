@@ -1,0 +1,185 @@
+[
+  {
+    "case_id": "K01",
+    "repeat": 1,
+    "arm": "multi",
+    "stage_events": [
+      {
+        "event": "stage",
+        "stage": "workflow",
+        "status": "started",
+        "detail": "",
+        "duration_ms": 0
+      },
+      {
+        "event": "stage",
+        "stage": "planner",
+        "status": "started",
+        "detail": "",
+        "duration_ms": 0
+      },
+      {
+        "event": "model_finished",
+        "stage": "Research Planner",
+        "duration_ms": 7275
+      },
+      {
+        "event": "stage",
+        "stage": "planner",
+        "status": "completed",
+        "detail": "",
+        "duration_ms": 7275
+      },
+      {
+        "event": "agent_handoff",
+        "kind": "plan.created",
+        "sender": "planner",
+        "recipient": "coordinator"
+      },
+      {
+        "event": "stage",
+        "stage": "search",
+        "status": "started",
+        "detail": "",
+        "duration_ms": 0
+      },
+      {
+        "event": "agent_handoff",
+        "kind": "search.assigned",
+        "sender": "coordinator",
+        "recipient": "search"
+      },
+      {
+        "event": "agent_handoff",
+        "kind": "search.returned",
+        "sender": "search",
+        "recipient": "coordinator"
+      },
+      {
+        "event": "agent_handoff",
+        "kind": "search.assigned",
+        "sender": "coordinator",
+        "recipient": "search"
+      },
+      {
+        "event": "agent_handoff",
+        "kind": "search.returned",
+        "sender": "search",
+        "recipient": "coordinator"
+      },
+      {
+        "event": "agent_handoff",
+        "kind": "evidence.collected",
+        "sender": "coordinator",
+        "recipient": "analyst"
+      },
+      {
+        "event": "model_finished",
+        "stage": "Evidence Analyst",
+        "duration_ms": 7604
+      },
+      {
+        "event": "stage",
+        "stage": "search",
+        "status": "completed",
+        "detail": "",
+        "duration_ms": 7606
+      },
+      {
+        "event": "stage",
+        "stage": "writer",
+        "status": "started",
+        "detail": "",
+        "duration_ms": 0
+      },
+      {
+        "event": "agent_handoff",
+        "kind": "evidence.ready",
+        "sender": "analyst",
+        "recipient": "writer"
+      },
+      {
+        "event": "model_finished",
+        "stage": "Research Writer",
+        "duration_ms": 7841
+      },
+      {
+        "event": "agent_handoff",
+        "kind": "draft.proposed",
+        "sender": "writer",
+        "recipient": "editor"
+      },
+      {
+        "event": "model_finished",
+        "stage": "Factual Editor",
+        "duration_ms": 10952
+      },
+      {
+        "event": "agent_handoff",
+        "kind": "draft.reviewed",
+        "sender": "editor",
+        "recipient": "writer"
+      },
+      {
+        "event": "agent_handoff",
+        "kind": "report.drafted",
+        "sender": "writer",
+        "recipient": "renderer"
+      },
+      {
+        "event": "stage",
+        "stage": "writer",
+        "status": "failed",
+        "detail": "reason=ValueError",
+        "duration_ms": 18796
+      },
+      {
+        "event": "stage",
+        "stage": "workflow",
+        "status": "failed",
+        "detail": "reason=stage_failed",
+        "duration_ms": 33678
+      }
+    ]
+  },
+  {
+    "case_id": "K02",
+    "repeat": 1,
+    "arm": "multi",
+    "stage_events": [
+      {
+        "event": "stage",
+        "stage": "workflow",
+        "status": "started",
+        "detail": "",
+        "duration_ms": 0
+      },
+      {
+        "event": "stage",
+        "stage": "planner",
+        "status": "started",
+        "detail": "",
+        "duration_ms": 0
+      },
+      {
+        "event": "model_finished",
+        "stage": "Research Planner",
+        "duration_ms": 7834
+      },
+      {
+        "event": "stage",
+        "stage": "planner",
+        "status": "failed",
+        "detail": "reason=ValueError",
+        "duration_ms": 7834
+      },
+      {
+        "event": "stage",
+        "stage": "workflow",
+        "status": "failed",
+        "detail": "reason=stage_failed",
+        "duration_ms": 7834
+      }
+    ]
+  }
+]
