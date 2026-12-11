@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from pydantic import BaseModel
 
 from research.planner_agent import create_plan
+from research.evidence_agent import build_evidence
 from research.schemas import AgentRun, SearchBundle, SearchPlan
 from research.cache import bypass_search_cache, needs_fresh_search
 from research.progress import emit_progress
@@ -53,7 +54,7 @@ class WorkflowTimeout(TimeoutError):
 
 
 async def run_research_workflow(query: str, *, fresh: bool = False) -> WorkflowResult:
-    """Original uninterrupted Planner → Search → Writer entry point."""
+    """Uninterrupted planning, retrieval, evidence analysis, and writing."""
     return await _workflow(query, fresh=fresh)
 
 
@@ -62,7 +63,9 @@ async def run_plan_workflow(query: str) -> PlanWorkflowResult:
     return await _workflow(query, plan_only=True)
 
 
-async def resume_research_workflow(query: str, plan: SearchPlan, *, fresh: bool = False) -> WorkflowResult:
+async def resume_research_workflow(
+    query: str, plan: SearchPlan, *, fresh: bool = False
+) -> WorkflowResult:
     """Run the reviewed plan verbatim; the caller owns the durable review checkpoint."""
     return await _workflow(query, fresh=fresh, approved_plan=plan)
 
@@ -76,17 +79,30 @@ async def _workflow(query: str, *, fresh=False, plan_only=False, approved_plan=N
     overall_started = perf_counter()
     current_stage = "planner"
     runs: list[AgentRun] = []
-    cache_token = bypass_search_cache.set(fresh or bypass_search_cache.get() or needs_fresh_search(query))
+    cache_token = bypass_search_cache.set(
+        fresh or bypass_search_cache.get() or needs_fresh_search(query)
+    )
 
     def log(stage, status, started, detail=""):
-        log_event("stage", stage=stage, status=status, duration_ms=round((perf_counter()-started)*1000), detail=detail)
+        log_event(
+            "stage",
+            stage=stage,
+            status=status,
+            duration_ms=round((perf_counter() - started) * 1000),
+            detail=detail,
+        )
 
     async def run_stage(name, timeout, action):
         nonlocal current_stage
         current_stage = name
         started = perf_counter()
         log(name, "started", started)
-        run = AgentRun(stage=name, status="running", started_at=datetime.now(timezone.utc), finished_at=datetime.now(timezone.utc))
+        run = AgentRun(
+            stage=name,
+            status="running",
+            started_at=datetime.now(timezone.utc),
+            finished_at=datetime.now(timezone.utc),
+        )
         runs.append(run)
         try:
             if name != "search":
@@ -125,10 +141,14 @@ async def _workflow(query: str, *, fresh=False, plan_only=False, approved_plan=N
         return value
 
     async def search(plan, root):
-        bundle, replies = await collect_search_results(plan, handoffs, root, concurrency=2)
+        bundle, replies = await collect_search_results(
+            plan, handoffs, root, concurrency=2
+        )
         if bundle.status == "failed":
             raise WorkflowError(
-                "search_failed", "search", "全部搜索任务失败，未生成报告；这不表示不存在相关资料"
+                "search_failed",
+                "search",
+                "全部搜索任务失败，未生成报告；这不表示不存在相关资料",
             )
         try:
             prepare_sources(bundle)
@@ -138,42 +158,82 @@ async def _workflow(query: str, *, fresh=False, plan_only=False, approved_plan=N
             ) from None
         log_event("search_bundle", status=bundle.status, sources=len(bundle.sources))
         material = WritingInput(question=query, plan=plan, evidence=bundle)
-        return handoffs.send("evidence.ready", "coordinator", "writer", material, *replies)
+        collected = handoffs.send(
+            "evidence.collected", "coordinator", "analyst", material, *replies
+        )
+        verified_input = handoffs.receive(collected, "analyst", "evidence.collected")
+        ledger = await build_evidence(
+            verified_input.question, prepare_sources(verified_input.evidence)
+        )
+        ready = handoffs.send("evidence.ready", "analyst", "writer", ledger, collected)
+        return verified_input, ready
 
     async def write(material):
-        data = handoffs.receive(material, "writer", "evidence.ready")
-        draft = await draft_report(data.question, data.plan, data.evidence)
-        reply = handoffs.send("report.drafted", "writer", "renderer", draft, material)
+        data, ready = material
+        ledger = handoffs.receive(ready, "writer", "evidence.ready")
+        bundle = data.evidence.model_copy(update={"evidence_review": ledger})
+        draft = await draft_report(
+            data.question, data.plan, bundle, reviewed=approved_plan is not None
+        )
+        reply = handoffs.send("report.drafted", "writer", "renderer", draft, ready)
         validated = handoffs.receive(reply, "renderer", "report.drafted")
         report = render_report(validated, prepare_sources(data.evidence), data.evidence)
         if not isinstance(report, str) or not report.strip():
             raise WorkflowError("empty_report", "writer", "Writer 返回了空报告")
-        return report, data.evidence
+        return report, bundle
 
     log("workflow", "started", overall_started)
     try:
         async with asyncio.timeout(RESEARCH_TIMEOUT):
             if approved_plan is None:
-                proposal = await run_stage("planner", PLANNER_TIMEOUT, lambda: create_plan(query))
+                proposal = await run_stage(
+                    "planner", PLANNER_TIMEOUT, lambda: create_plan(query)
+                )
                 root = handoffs.send("plan.created", "planner", "coordinator", proposal)
             else:
-                root = handoffs.send("plan.approved", "human", "coordinator", approved_plan)
+                root = handoffs.send(
+                    "plan.approved", "human", "coordinator", approved_plan
+                )
             plan = handoffs.receive(root, "coordinator", root.kind)
             if plan_only:
-                request = handoffs.send("plan.review_requested", "coordinator", "human", plan, root)
+                request = handoffs.send(
+                    "plan.review_requested", "coordinator", "human", plan, root
+                )
                 proposal = handoffs.receive(request, "human", "plan.review_requested")
-                outcome = PlanWorkflowResult(plan=proposal, runs=runs, messages=handoffs.headers)
+                outcome = PlanWorkflowResult(
+                    plan=proposal, runs=runs, messages=handoffs.headers
+                )
             else:
-                evidence = await run_stage("search", SEARCH_STAGE_TIMEOUT, lambda: search(plan, root))
-                report, bundle = await run_stage("writer", WRITER_TIMEOUT, lambda: write(evidence))
-                outcome = WorkflowResult(result=report, plan=plan, search=bundle, runs=runs, messages=handoffs.headers)
+                evidence = await run_stage(
+                    "search", SEARCH_STAGE_TIMEOUT, lambda: search(plan, root)
+                )
+                report, bundle = await run_stage(
+                    "writer", WRITER_TIMEOUT, lambda: write(evidence)
+                )
+                outcome = WorkflowResult(
+                    result=report,
+                    plan=plan,
+                    search=bundle,
+                    runs=runs,
+                    messages=handoffs.headers,
+                )
     except WorkflowTimeout as exc:
         exc.runs = runs
         exc.messages = handoffs.headers
-        log("workflow", "failed", overall_started, f"reason=stage_timeout stage_at_failure={current_stage}")
+        log(
+            "workflow",
+            "failed",
+            overall_started,
+            f"reason=stage_timeout stage_at_failure={current_stage}",
+        )
         raise
     except TimeoutError:
-        log("workflow", "failed", overall_started, f"reason=overall_timeout stage_at_failure={current_stage}")
+        log(
+            "workflow",
+            "failed",
+            overall_started,
+            f"reason=overall_timeout stage_at_failure={current_stage}",
+        )
         exc = WorkflowTimeout(current_stage)
         exc.runs = runs
         exc.messages = handoffs.headers

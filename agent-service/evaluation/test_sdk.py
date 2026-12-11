@@ -43,6 +43,10 @@ class SDKIntegration(unittest.TestCase):
                     },
                     ensure_ascii=False,
                 )
+            elif "可核查的原始证据" in instruction:
+                answer = json.dumps({"facets": ["周一晚间"], "records": [
+                    {"source_id": 1, "quote": "周一晚间开放。"}
+                ]}, ensure_ascii=False)
             elif (
                 "执行一个搜索任务" in instruction or "独立承担规划" in instruction
             ) and not any(m["role"] == "tool" for m in messages):
@@ -146,7 +150,11 @@ class SDKIntegration(unittest.TestCase):
                     for line in (root / "out" / "raw.jsonl").read_text().splitlines()
                 ]
                 self.assertEqual([r["status"] for r in rows], ["ok", "ok"], rows)
-                self.assertEqual(sorted(r["model_calls"] for r in rows), [3, 6])
+                self.assertEqual(sorted(r["model_calls"] for r in rows), [3, 3])
+                multi = next(r for r in rows if r["arm"] == "multi")
+                self.assertEqual(multi["search_queries"], 2)
+                self.assertEqual(multi["details"]["search"]["evidence_review"]["records"][0]["quote"], "周一晚间开放。")
+                self.assertFalse(multi["details"]["search"]["evidence_review"]["fallback"])
                 self.assertTrue(all(r["usage"]["usage_complete"] for r in rows))
                 manifest = json.loads((root / "out" / "manifest.json").read_text())
                 self.assertEqual(manifest["report_instruction"], REPORT_INSTRUCTION)

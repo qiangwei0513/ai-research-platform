@@ -28,3 +28,27 @@
 每个已完成试次先跨评阅者取平均，然后在每题、每组内跨重复取平均，最后每题等权。报告失败时覆盖率计 0，支持率无定义。覆盖率是具有正确表述及引用支持的必答点占比。支持率是已获所在节所引材料支持的可核验事实主张占比，无可核验主张时不计。无足够资料却下定论会影响相应的必答点与事实支持率。评阅表中可以记录错误引文、不确定性的处理和分歧。胜/平/负根据同一题两组平均覆盖率比较，小样本不宜外推。代码不会将“来源链接存在”自动计为“引文支持结论”。
 
 输出 `arms` 是每组指标，`per_case` 是逐题指标。每组的 `completion` 是完成率，`seconds` 是包含失败的平均耗时，`tokens` 仅统计完整用量记录，`coverage_all` 包含失败试次，`support_completed` 只统计生成了报告且可评分的事实主张。当某组没有成功报告或没有可核验主张时，相应支持率为 null。denominators 给出各组成功数、有完整 token 记录的试次和题数，以及有可评分主张的试次和题数，便于核对均值覆盖范围。成本若以 token 表示，只使用 usage_complete 为真的观测，不代表供应商账单。不同口径应分别报告。
+
+## 用历史运行联合盲评三个版本
+
+从同一数据集、同一题目选择和相同重复次数的两份运行开始。旧版运行应有 single 和 multi 两个组。新版只需重新运行多 Agent 一组。生成器的 `--only-arm single` 也可用于另行测试单 Agent。省略该参数时，既有双组运行、盲评和评分流程均保持不变。
+
+以下假设已完成 `../eval/results/legacy` 中的历史运行。示例重复次数为 2，请按该次历史运行设置。开发集和留出集各自运行、打包、评分。
+
+```sh
+.venv/bin/python -m evaluation.run --data ../eval --only-arm multi --repeats 2 --out ../eval/results/new
+.venv/bin/python -m evaluation.version_comparison pack --data ../eval \
+  --legacy ../eval/results/legacy --new ../eval/results/new --out ../eval/results/comparison
+.venv/bin/python -m evaluation.version_comparison score --data ../eval \
+  --pack ../eval/results/comparison --rater ../eval/results/comparison/public/rater1.csv \
+  --rater ../eval/results/comparison/public/rater2.csv --out ../eval/results/version-scores.json
+.venv/bin/python -m unittest -v evaluation.test_version_comparison evaluation.test_evaluation
+```
+
+- 打包会核对题目和资料文件的 SHA-256、所有试次的题号、重复序号、组别和完成状态。两次运行须有相同的模型、提供方主机、API、SDK、报告写作要求、模型调用次数及单次输出上限、总超时、检索上限、单次命中上限和人工审批设置。旧清单只记录主机，没有模型服务快照，无法据此排除服务端更新。结果会保留两批的并发度、顺序种子和源代码哈希，便于判断跨批运行的局限。
+- 只将 `comparison/public` 交给评阅者。其中有打乱顺序的匿名报告、评分依据、规则和两份 CSV 模板。`comparison/private` 保存分组密钥、成本、运行和文件指纹。请在评阅结束后再揭盲。工具不会从原报告中删改文字，报告风格可能仍有辨识度。打包拒绝覆盖既有材料。
+- `score` 可接受一份或多份独立填完的 CSV，也可省略 `--rater` 仅输出成本与完成率。运行时会校验数据集、公开报告、公开参考材料和私密密钥的哈希。评分结果不能写进评阅者的公开目录。请使用新结果文件名，以保留评分历史。
+- `arms` 和 `per_case` 采用前述相同口径。先跨评阅者、再跨同题重复取平均，最后每题等权。失败计入完成率、覆盖率和耗时，失败试次的覆盖率为 0，无可评分主张的支持率为空。token 缺失不作为零成本。`denominators` 按组给出相应分母。组名为 `single`、`legacy_multi`、`new_multi`。
+- `paired_case_coverage` 比较新版多 Agent 对旧版多 Agent、新版多 Agent 对单 Agent、旧版多 Agent 对单 Agent。每组比较的 `mean_delta` 表示第一组减第二组的逐题覆盖率差均值；`wins`、`ties` 和 `losses` 是从第一组看逐题胜、平、负的次数。重复报告不会被当作独立题目。
+
+评分程序不能验证评阅者身份或独立性。使用机器评分时应另行披露评分模型、配置和实际执行方式。分开报告开发集与留出集；开发过程中看过的题目不提供独立的泛化证据。

@@ -35,6 +35,11 @@ def options():
     )
     p.add_argument("--repeats", type=int, default=2)
     p.add_argument(
+        "--only-arm",
+        choices=("single", "multi"),
+        help="Generate only this arm for a version comparison (default: both arms)",
+    )
+    p.add_argument(
         "--seed",
         type=int,
         default=20261211,
@@ -138,6 +143,9 @@ async def execute(args):
         "hits_per_query": 3,
         "hitl": False,
     }
+    only_arm = getattr(args, "only_arm", None)
+    if only_arm is not None:
+        manifest["only_arm"] = only_arm
     args.out.mkdir(parents=True, exist_ok=True)
     man = args.out / "manifest.json"
     raw = args.out / "raw.jsonl"
@@ -168,7 +176,10 @@ async def execute(args):
             arms = ["single", "multi"]
             rng.shuffle(arms)
             schedule.extend(
-                (cid, i, arm) for arm in arms if (cid, i, arm) not in completed
+                (cid, i, arm)
+                for arm in arms
+                if (only_arm is None or arm == only_arm)
+                and (cid, i, arm) not in completed
             )
     slots = asyncio.Semaphore(args.parallel)
 

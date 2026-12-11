@@ -1,4 +1,5 @@
 """Versioned, in-process handoffs. Only message headers leave the workflow."""
+
 from datetime import datetime, timezone
 from typing import Literal
 from uuid import uuid4
@@ -6,10 +7,18 @@ from uuid import uuid4
 from pydantic import BaseModel, ConfigDict, Field
 
 from research.schemas import (
-    ReportDraft, SearchBundle, SearchItem, SearchPlan, SearchSource, SearchTaskResult,
+    ReportDraft,
+    SearchBundle,
+    SearchItem,
+    SearchPlan,
+    SearchSource,
+    SearchTaskResult,
     validate_search_plan,
 )
 from research.telemetry import log_event, measurement
+from research.evidence_types import EvidenceLedger
+from research.source_merge import merge_branches
+from research.writer_agent import prepare_sources
 
 
 class BranchResult(BaseModel):
@@ -25,9 +34,19 @@ class WritingInput(BaseModel):
     evidence: SearchBundle
 
 
-Role = Literal["planner", "coordinator", "human", "search", "writer", "renderer"]
-Kind = Literal["plan.created", "plan.review_requested", "plan.approved",
-               "search.assigned", "search.returned", "evidence.ready", "report.drafted"]
+Role = Literal[
+    "planner", "coordinator", "human", "search", "analyst", "writer", "renderer"
+]
+Kind = Literal[
+    "plan.created",
+    "plan.review_requested",
+    "plan.approved",
+    "search.assigned",
+    "search.returned",
+    "evidence.collected",
+    "evidence.ready",
+    "report.drafted",
+]
 # Sender, recipient and payload schema for each operation.
 ROUTES = {
     "plan.created": ("planner", "coordinator", SearchPlan),
@@ -35,14 +54,15 @@ ROUTES = {
     "plan.approved": ("human", "coordinator", SearchPlan),
     "search.assigned": ("coordinator", "search", SearchItem),
     "search.returned": ("search", "coordinator", BranchResult),
-    "evidence.ready": ("coordinator", "writer", WritingInput),
+    "evidence.collected": ("coordinator", "analyst", WritingInput),
+    "evidence.ready": ("analyst", "writer", EvidenceLedger),
     "report.drafted": ("writer", "renderer", ReportDraft),
 }
 
 
 class MessageHeader(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
-    version: Literal["1.0"] = "1.0"
+    version: Literal["2.0"] = "2.0"
     task_id: str = Field(min_length=1, max_length=64)
     run_id: str = Field(pattern=r"^[0-9a-f]{32}$")
     message_id: str = Field(pattern=r"^[0-9a-f]{32}$")
@@ -59,10 +79,15 @@ class Message(MessageHeader):
 
 class Handoffs:
     """One ledger per execution (including each phase and retry). No global mailbox."""
+
     def __init__(self, task_id: str | None = None):
         observed = measurement.get()
         self.run_id = uuid4().hex
-        self.task_id = task_id or (observed and (observed.task_id or observed.request_id)) or self.run_id
+        self.task_id = (
+            task_id
+            or (observed and (observed.task_id or observed.request_id))
+            or self.run_id
+        )
         self._accepted: dict[str, MessageHeader] = {}
         self._payloads: dict[str, BaseModel] = {}
 
@@ -70,26 +95,49 @@ class Handoffs:
     def headers(self) -> list[MessageHeader]:
         return list(self._accepted.values())
 
-    def send(self, kind: Kind, sender: Role, recipient: Role, payload: BaseModel, *parents: Message) -> Message:
-        return Message(task_id=self.task_id, run_id=self.run_id, message_id=uuid4().hex,
-                       parents=tuple(p.message_id for p in parents), kind=kind, sender=sender,
-                       recipient=recipient, created_at=datetime.now(timezone.utc),
-                       payload=payload.model_dump(mode="json"))
+    def send(
+        self,
+        kind: Kind,
+        sender: Role,
+        recipient: Role,
+        payload: BaseModel,
+        *parents: Message,
+    ) -> Message:
+        return Message(
+            task_id=self.task_id,
+            run_id=self.run_id,
+            message_id=uuid4().hex,
+            parents=tuple(p.message_id for p in parents),
+            kind=kind,
+            sender=sender,
+            recipient=recipient,
+            created_at=datetime.now(timezone.utc),
+            payload=payload.model_dump(mode="json"),
+        )
 
     def receive(self, message: Message, recipient: Role, expected: Kind):
         """Validate at the recipient before exposing a typed payload or recording delivery."""
         sender, target, schema = ROUTES[expected]
-        if (message.kind, message.sender, message.recipient) != (expected, sender, target) or recipient != target:
+        if (message.kind, message.sender, message.recipient) != (
+            expected,
+            sender,
+            target,
+        ) or recipient != target:
             raise ValueError("消息类型或角色路由不匹配")
         if message.run_id != self.run_id or message.task_id != self.task_id:
             raise ValueError("消息不属于本次执行")
         if message.message_id in self._accepted:
             raise ValueError("拒绝重复交付消息")
-        if len(message.parents) != len(set(message.parents)) or any(p not in self._accepted for p in message.parents):
-            raise ValueError("父消息缺失或重复")
-        if expected in ("plan.review_requested", "evidence.ready", "report.drafted") and any(
-            header.kind == expected for header in self._accepted.values()
+        if len(message.parents) != len(set(message.parents)) or any(
+            p not in self._accepted for p in message.parents
         ):
+            raise ValueError("父消息缺失或重复")
+        if expected in (
+            "plan.review_requested",
+            "evidence.collected",
+            "evidence.ready",
+            "report.drafted",
+        ) and any(header.kind == expected for header in self._accepted.values()):
             raise ValueError("此交接在一次执行中只能接收一次")
         data = schema.model_validate(message.payload, extra="forbid")
         if isinstance(data, SearchPlan):
@@ -99,23 +147,73 @@ class Handoffs:
         if expected in ("plan.created", "plan.approved"):
             valid = not parents and not self._accepted
         elif expected == "plan.review_requested":
-            valid = len(parents) == 1 and parents[0].kind == "plan.created" and data == payloads[0]
+            valid = (
+                len(parents) == 1
+                and parents[0].kind == "plan.created"
+                and data == payloads[0]
+            )
         elif expected == "search.assigned":
-            valid = (len(parents) == 1 and parents[0].kind in ("plan.created", "plan.approved")
-                     and data in payloads[0].searches and not any(
-                         h.kind == expected and h.parents == message.parents and self._payloads[h.message_id] == data
-                         for h in self._accepted.values()))
+            valid = (
+                len(parents) == 1
+                and parents[0].kind in ("plan.created", "plan.approved")
+                and data in payloads[0].searches
+                and not any(
+                    h.kind == expected
+                    and h.parents == message.parents
+                    and self._payloads[h.message_id] == data
+                    for h in self._accepted.values()
+                )
+            )
         elif expected == "search.returned":
-            valid = (len(parents) == 1 and parents[0].kind == "search.assigned"
-                     and data.task.query == payloads[0].query and data.task.reason == payloads[0].reason
-                     and not any(h.kind == expected and h.parents == message.parents for h in self._accepted.values()))
+            valid = (
+                len(parents) == 1
+                and parents[0].kind == "search.assigned"
+                and data.task.query == payloads[0].query
+                and data.task.reason == payloads[0].reason
+                and not any(
+                    h.kind == expected and h.parents == message.parents
+                    for h in self._accepted.values()
+                )
+            )
+        elif expected == "evidence.collected":
+            returned = {
+                h.message_id
+                for h in self._accepted.values()
+                if h.kind == "search.returned"
+            }
+            roots = [
+                self._payloads[h.message_id]
+                for h in self._accepted.values()
+                if h.kind in ("plan.created", "plan.approved")
+            ]
+            valid = (
+                len(roots) == 1
+                and data.plan == roots[0]
+                and len(parents) == len(data.plan.searches)
+                and set(message.parents) == returned
+                and data.evidence.goal == data.plan.goal
+                and data.evidence == merge_branches(data.plan.goal, payloads)
+                and [t.query for t in data.evidence.tasks]
+                == [item.query for item in data.plan.searches]
+            )
         elif expected == "evidence.ready":
-            returned = {h.message_id for h in self._accepted.values() if h.kind == "search.returned"}
-            roots = [self._payloads[h.message_id] for h in self._accepted.values() if h.kind in ("plan.created", "plan.approved")]
-            valid = (len(roots) == 1 and data.plan == roots[0] and len(parents) == len(data.plan.searches)
-                     and set(message.parents) == returned and data.evidence.goal == data.plan.goal
-                     and data.evidence.tasks == [p.task for p in payloads]
-                     and [t.query for t in data.evidence.tasks] == [item.query for item in data.plan.searches])
+            valid = len(parents) == 1 and parents[0].kind == "evidence.collected"
+            if valid:
+                materials = {
+                    s["id"]: s["snippets"]
+                    for s in prepare_sources(payloads[0].evidence)
+                }
+                valid = (
+                    bool(data.records)
+                    and all(
+                        r.quote.strip()
+                        and any(
+                            r.quote in part for part in materials.get(r.source_id, ())
+                        )
+                        for r in data.records
+                    )
+                    and all(f in payloads[0].question for f in data.facets)
+                )
         else:
             valid = len(parents) == 1 and parents[0].kind == "evidence.ready"
         if not valid:
@@ -123,6 +221,13 @@ class Handoffs:
         header = MessageHeader.model_validate(message.model_dump(exclude={"payload"}))
         self._accepted[header.message_id] = header
         self._payloads[header.message_id] = data
-        log_event("agent_handoff", **{k: v for k, v in header.model_dump(mode="json").items() if k != "task_id"},
-                  workflow_task_id=self.task_id)
+        log_event(
+            "agent_handoff",
+            **{
+                k: v
+                for k, v in header.model_dump(mode="json").items()
+                if k != "task_id"
+            },
+            workflow_task_id=self.task_id,
+        )
         return data
