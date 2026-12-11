@@ -331,6 +331,14 @@ function renderTeamEvidence(team, sources) {
       detail.append(item);
     }
   }
+  const delivery = team.delivery;
+  if (delivery && Array.isArray(delivery.added_passage_ids)) {
+    const inserted = delivery.added_passage_ids.filter(id => passages.get(id));
+    const desc = [];
+    if (inserted.length) desc.push("分析中补入原句 " + inserted.join("、"));
+    if (delivery.verified_range === true) desc.push("结论采用了有出处的区间计算");
+    if (desc.length) panel.append(element("p", "editor-meta", "交付复核　" + desc.join("，") + "。"));
+  }
   const audit = team.composition;
   if (audit && typeof audit.retried === "boolean" && ["first", "revision"].includes(audit.selected)
       && Array.isArray(audit.initial_problems) && Array.isArray(audit.repaired_sections)) {
@@ -342,7 +350,11 @@ function renderTeamEvidence(team, sources) {
     if (problems.length) {
       section.append(element("p", "editor-meta", "初稿检查提示，供对照成稿和来源复核"));
       const list = element("ul");
-      for (const problem of problems.slice(0, 20)) list.append(element("li", "", problem));
+      const labels = {conclusion:"结论", analysis:"分析", applicability:"适用条件", limitations:"局限与资料缺口"};
+      for (const problem of problems.slice(0, 20)) {
+        const description = problem.replace(/^(conclusion|analysis|applicability|limitations)\b/, key => labels[key]);
+        list.append(element("li", "", description));
+      }
       section.append(list);
     } else {
       section.append(element("p", "", "初稿未触发格式、算式或遗漏来源提示。"));

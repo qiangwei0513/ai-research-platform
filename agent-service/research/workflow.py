@@ -83,9 +83,9 @@ async def _workflow(
         raise ValueError("研究问题长度必须在 1～5000 字符之间")
 
     profile = profile or os.getenv("RESEARCH_FLOW_PROFILE", "v3")
-    if profile not in {"v3", "v4"}:
+    if profile not in {"v3", "v4", "v4.1"}:
         raise ValueError("未知研究流程版本")
-    use_team = profile == "v4"
+    use_team = profile in {"v4", "v4.1"}
     handoffs = Handoffs(version="4.0" if use_team else "3.0")
     overall_started = perf_counter()
     current_stage = "planner"
@@ -216,12 +216,23 @@ async def _workflow(
                 [a, b],
                 data.plan if approved_plan is not None else None,
             )
+            delivery = None
+            if profile == "v4.1":
+                from research.delivery_review import review_delivery
+
+                final, delivery = review_delivery(
+                    final, data.question, src, passages, [a, b]
+                )
             msg = handoffs.send(
                 "team.composed", "writer", "renderer", final, answers, checks
             )
             draft = handoffs.receive(msg, "renderer", "team.composed")
             audit = TeamEvidence(
-                passages=passages, answers=a, checks=b, composition=composition
+                passages=passages,
+                answers=a,
+                checks=b,
+                composition=composition,
+                delivery=delivery,
             )
             return render_report(draft, src, data.evidence), data.evidence.model_copy(
                 update={"team_evidence": audit}

@@ -35,11 +35,17 @@ class CompositionReview(StrictObject):
     repaired_sections: list[str]
 
 
+class DeliveryReview(StrictObject):
+    added_passage_ids: list[int] = Field(max_length=2)
+    verified_range: bool
+
+
 class TeamEvidence(StrictObject):
     passages: list[Passage]
     answers: Memo
     checks: Memo
     composition: CompositionReview
+    delivery: DeliveryReview | None = None
 
 
 def evidence_passages(sources):

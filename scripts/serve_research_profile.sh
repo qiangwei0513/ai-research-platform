@@ -3,7 +3,7 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 profile="${1:-v3}"; mode="${2:-web}"
-case "$profile" in v2|v3|v4) ;; *) echo '流程版本可选 v2、v3 或 v4' >&2; exit 2 ;; esac
+case "$profile" in v2|v3|v4|v4.1) ;; *) echo '流程版本可选 v2、v3、v4 或 v4.1' >&2; exit 2 ;; esac
 case "$mode" in demo) app=course_demo:app ;; web) app=main:app ;; *) echo '入口可选 demo 或 web' >&2; exit 2 ;; esac
 if (($#>=2)); then shift 2; else set --; fi
 py="$root/agent-service/.venv/bin/python"

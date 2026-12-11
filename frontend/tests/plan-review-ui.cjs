@@ -105,6 +105,7 @@ async function main() {
       {url:"https://example.test/south",title:"南区记录",snippets:["南区登记 5 户。"]},
     ];
     const teamNotes={
+      delivery:{added_passage_ids:[17,999],verified_range:true},
       composition:{retried:true,selected:"revision",initial_problems:["核对意见 <script>alert(1)</script>"],repaired_sections:["analysis"]},
       passages:[{id:17,source_id:1,quote:"北区登记 8 户。"},{id:26,source_id:2,quote:"南区登记 5 户。"},
         {id:3,source_id:2,quote:"实际未出现的句子"},{id:4,source_id:1,quote:"北区登记 8 户。"},{id:4,source_id:2,quote:"南区登记 5 户。"}],
@@ -134,6 +135,7 @@ async function main() {
     await calculation.getByText("仅当登记口径相同且两区不重叠时适用。").waitFor();
     assert.deepEqual(await calculation.locator(".team-quote").allTextContents(),["北区登记 8 户。","南区登记 5 户。"]);
     assert.equal(await memos.nth(1).getByText("不应展示的计算").count(),0);
+    await teamPanel.getByText("交付复核　分析中补入原句 17，结论采用了有出处的区间计算。").waitFor();
     const composition=teamPanel.locator("details.team-composition");
     await composition.getByText("成稿检查 · 采用修订稿").click();
     assert.equal(await composition.locator("script").count(),0);

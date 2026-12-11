@@ -20,12 +20,12 @@ from unittest.mock import patch
 from agents import RunContextWrapper
 from agents.exceptions import ModelBehaviorError
 from agents.tool_context import ToolContext
-
-from evaluation.run import REPORT_INSTRUCTION, execute, options
 from research.claim_team import AnswerText, CheckedNotes, Notes
 from research.schemas import SearchPlan
 from research.telemetry import run_hooks
 from research.web_search import search_provider
+
+from evaluation.run import REPORT_INSTRUCTION, execute, options
 
 QUESTION = "本批抽查设备中合格的占比是多少？结果覆盖哪些批次？"
 COUNTS = "本批抽查设备共25台，其中合格20台。"
