@@ -1,9 +1,11 @@
-from pydantic import BaseModel, Field
-from typing import Literal
 from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, Field
 
 from research.evidence_types import EvidenceLedger
 from research.review_types import ReviewReceipt
+from research.team_evidence import TeamEvidence
 
 
 class SearchItem(BaseModel):
@@ -42,6 +44,7 @@ class SearchBundle(BaseModel):
     sources: list[SearchSource]
     evidence_review: EvidenceLedger | None = None
     editor_review: ReviewReceipt | None = None
+    team_evidence: TeamEvidence | None = None
 
 
 class ReportSection(BaseModel):

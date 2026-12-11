@@ -1,4 +1,4 @@
-"""Blind a paired baseline and one or two multi-only runs, then score all arms together."""
+"""Blind matched experiments and score all systems together, including failed attempts."""
 
 import argparse
 import csv
@@ -14,6 +14,7 @@ from .corpus import digest, lines, load_data
 
 ARMS = ("single", "legacy_multi", "new_multi")
 FOUR_ARMS = ("single", "legacy_multi", "intermediate_multi", "new_multi")
+TEAM_ARMS = ("single", "legacy_multi", "strong_single", "new_multi")
 
 
 def packet_arms(meta):
@@ -26,6 +27,12 @@ def packet_arms(meta):
         "new",
     }:
         return FOUR_ARMS
+    if (
+        meta["schema_version"] == 3
+        and set(meta["runs"]) == {"legacy", "new"}
+        and meta["runs"]["new"].get("team_pair") is True
+    ):
+        return TEAM_ARMS
     raise ValueError("Unexpected packet version or set of runs")
 
 
@@ -110,8 +117,16 @@ def read_gold(data, docs):
     return gold
 
 
-def check_manifests(old, new, hashes, available):
-    if old.get("only_arm") is not None or new.get("only_arm") != "multi":
+def check_manifests(old, new, hashes, available, *, team_pair=False):
+    if old.get("team_pair", False) is not False or old.get("only_arm") is not None:
+        raise ValueError("Expected a paired legacy run")
+    if team_pair:
+        if new.get("team_pair") is not True or new.get("only_arm") is not None:
+            raise ValueError("Need a paired --team-pair run with both arms")
+        for field in ("parallel", "order_seed"):
+            if old.get(field) != new.get(field):
+                raise ValueError(f"Run manifests differ: {field}")
+    elif new.get("team_pair", False) is not False or new.get("only_arm") != "multi":
         raise ValueError("Need a paired legacy run and a new --only-arm multi run")
     for k in (*MATCH, "code_sha256", "parallel", "order_seed"):
         if k not in old or k not in new:
@@ -180,8 +195,11 @@ def checked_cost(row):
     return cost
 
 
-def read_trials(run, manifest, multi_label):
-    arms = ["single", "multi"] if multi_label == "legacy_multi" else ["multi"]
+def read_trials(run, manifest, multi_label, *, team_pair=False):
+    arms = (
+        ["single", "multi"] if multi_label == "legacy_multi" or team_pair else ["multi"]
+    )
+    single_label = "strong_single" if team_pair else "single"
     remaining = {
         (c, i, a)
         for c in manifest["cases"]
@@ -201,14 +219,16 @@ def read_trials(run, manifest, multi_label):
             or ((s == "ok") != bool(report.strip()))
         ):
             raise ValueError("Invalid report or trial status")
-        label = multi_label if arm == "multi" else "single"
+        label = multi_label if arm == "multi" else single_label
         result.append((cid, i, label, s, report, checked_cost(r)))
     if remaining:
         raise ValueError("Incomplete trials; finish the generation run before packing")
     return result
 
 
-def pack(data, legacy, new, out, intermediate=None):
+def pack(data, legacy, new, out, intermediate=None, *, team_pair=False):
+    if team_pair and intermediate is not None:
+        raise ValueError("--team-pair and --intermediate cannot be combined")
     cases, docs = load_data(data)
     gold = read_gold(data, docs)
     qmap = {c["id"]: c["question"] for c in cases}
@@ -222,7 +242,7 @@ def pack(data, legacy, new, out, intermediate=None):
     runs = [(name, read_json(run / "manifest.json"), run) for name, run in folders]
     old = runs[0][1]
     for _, m, _ in runs[1:]:
-        check_manifests(old, m, hashes, set(qmap))
+        check_manifests(old, m, hashes, set(qmap), team_pair=team_pair)
     selected = old["cases"]
     if not set(selected) <= set(gold):
         raise ValueError("Missing gold for selected cases")
@@ -240,7 +260,15 @@ def pack(data, legacy, new, out, intermediate=None):
         {(v["manifest_sha256"], v["raw_sha256"]) for v in provenance.values()}
     ) != len(runs):
         raise ValueError("Each version must come from a distinct run, not a copy")
-    rows = [r for name, m, run in runs for r in read_trials(run, m, name + "_multi")]
+    if team_pair:
+        provenance["new"]["team_pair"] = True
+    rows = [
+        r
+        for name, m, run in runs
+        for r in read_trials(
+            run, m, name + "_multi", team_pair=team_pair and name == "new"
+        )
+    ]
     secrets.SystemRandom().shuffle(rows)
     refs = [
         {"case_id": c, "question": qmap[c], "points": gold[c], "documents": docs[c]}
@@ -286,7 +314,7 @@ def pack(data, legacy, new, out, intermediate=None):
     write_json(
         private / "manifest.json",
         {
-            "schema_version": 1 if intermediate is None else 2,
+            "schema_version": 3 if team_pair else (1 if intermediate is None else 2),
             "data_hashes": hashes,
             "artifacts": {x: digest(out / x) for x in SEALED},
             "conditions": {k: old[k] for k in MATCH},
@@ -440,7 +468,13 @@ def main():
     )
     for flag in ("data", "legacy", "new", "out"):
         pack_cli.add_argument("--" + flag, type=Path, required=True)
-    pack_cli.add_argument(
+    layout = pack_cli.add_mutually_exclusive_group()
+    layout.add_argument(
+        "--team-pair",
+        action="store_true",
+        help="Blind two paired runs together (legacy single/v3 and strong single/v4)",
+    )
+    layout.add_argument(
         "--intermediate",
         type=Path,
         help="Optional matching --only-arm multi run between the legacy and new versions",
@@ -453,7 +487,14 @@ def main():
     score_cli.add_argument("--rater", type=Path, action="append", default=[])
     a = p.parse_args()
     if a.operation == "pack":
-        pack(a.data, a.legacy, a.new, a.out, intermediate=a.intermediate)
+        pack(
+            a.data,
+            a.legacy,
+            a.new,
+            a.out,
+            intermediate=a.intermediate,
+            team_pair=a.team_pair,
+        )
     else:
         if a.out.resolve().is_relative_to((a.pack / "public").resolve()):
             raise ValueError(

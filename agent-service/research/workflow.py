@@ -1,19 +1,20 @@
 import asyncio
+import os
+from datetime import UTC, datetime
 from time import perf_counter
-from datetime import datetime, timezone
 
 from pydantic import BaseModel
 
-from research.planner_agent import create_plan
+from research.cache import bypass_search_cache, needs_fresh_search
 from research.evidence_agent import build_evidence
-from research.factual_editor import inspect_draft, apply_edits
+from research.factual_editor import apply_edits, inspect_draft
+from research.planner_agent import create_plan
+from research.progress import emit_progress
+from research.protocol import Handoffs, MessageHeader, WritingInput
 from research.review_types import ReviewReceipt
 from research.schemas import AgentRun, SearchBundle, SearchPlan
-from research.cache import bypass_search_cache, needs_fresh_search
-from research.progress import emit_progress
-from research.telemetry import log_event
 from research.searcher import collect_search_results
-from research.protocol import Handoffs, MessageHeader, WritingInput
+from research.telemetry import log_event
 from research.timeouts import (
     PLANNER_TIMEOUT,
     RESEARCH_TIMEOUT,
@@ -55,9 +56,11 @@ class WorkflowTimeout(TimeoutError):
         self.messages: list[MessageHeader] = []
 
 
-async def run_research_workflow(query: str, *, fresh: bool = False) -> WorkflowResult:
+async def run_research_workflow(
+    query: str, *, fresh: bool = False, profile=None
+) -> WorkflowResult:
     """Uninterrupted planning, retrieval, evidence analysis, and writing."""
-    return await _workflow(query, fresh=fresh)
+    return await _workflow(query, fresh=fresh, profile=profile)
 
 
 async def run_plan_workflow(query: str) -> PlanWorkflowResult:
@@ -72,12 +75,18 @@ async def resume_research_workflow(
     return await _workflow(query, fresh=fresh, approved_plan=plan)
 
 
-async def _workflow(query: str, *, fresh=False, plan_only=False, approved_plan=None):
+async def _workflow(
+    query: str, *, fresh=False, plan_only=False, approved_plan=None, profile=None
+):
     query = query.strip()
     if not 1 <= len(query) <= 5000:
         raise ValueError("研究问题长度必须在 1～5000 字符之间")
 
-    handoffs = Handoffs()
+    profile = profile or os.getenv("RESEARCH_FLOW_PROFILE", "v3")
+    if profile not in {"v3", "v4"}:
+        raise ValueError("未知研究流程版本")
+    use_team = profile == "v4"
+    handoffs = Handoffs(version="4.0" if use_team else "3.0")
     overall_started = perf_counter()
     current_stage = "planner"
     runs: list[AgentRun] = []
@@ -102,8 +111,8 @@ async def _workflow(query: str, *, fresh=False, plan_only=False, approved_plan=N
         run = AgentRun(
             stage=name,
             status="running",
-            started_at=datetime.now(timezone.utc),
-            finished_at=datetime.now(timezone.utc),
+            started_at=datetime.now(UTC),
+            finished_at=datetime.now(UTC),
         )
         runs.append(run)
         try:
@@ -126,7 +135,7 @@ async def _workflow(query: str, *, fresh=False, plan_only=False, approved_plan=N
             run.error_code = exc.code
             log(name, "failed", started, f"reason={exc.code}")
             raise
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 -- redact provider errors at stage boundary
             run.status = "failed"
             run.error_code = "stage_failed"
             # 记录异常类型，避免将模型服务原始响应或凭据写入日志。
@@ -135,7 +144,7 @@ async def _workflow(query: str, *, fresh=False, plan_only=False, approved_plan=N
                 "stage_failed", name, f"{name} 阶段执行失败，请查看服务端阶段日志"
             ) from None
         finally:
-            run.finished_at = datetime.now(timezone.utc)
+            run.finished_at = datetime.now(UTC)
         run.status = "succeeded"
         log(name, "completed", started)
         if name != "search":
@@ -164,6 +173,27 @@ async def _workflow(query: str, *, fresh=False, plan_only=False, approved_plan=N
             "evidence.collected", "coordinator", "analyst", material, *replies
         )
         verified_input = handoffs.receive(collected, "analyst", "evidence.collected")
+        if use_team:
+            from research.claim_team import make_memo
+            from research.team_evidence import evidence_passages
+
+            shared = handoffs.send(
+                "sources.shared", "coordinator", "counter", verified_input, collected
+            )
+            counter_input = handoffs.receive(shared, "counter", "sources.shared")
+            sources = prepare_sources(verified_input.evidence)
+            passages = evidence_passages(sources)
+            lead = await make_memo(verified_input.question, sources, passages)
+            answers = handoffs.send(
+                "answers.prepared", "analyst", "writer", lead, collected
+            )
+            counter = await make_memo(
+                counter_input.question, sources, passages, counter=True
+            )
+            checks = handoffs.send(
+                "checks.prepared", "counter", "writer", counter, shared
+            )
+            return verified_input, passages, answers, checks
         ledger = await build_evidence(
             verified_input.question, prepare_sources(verified_input.evidence)
         )
@@ -171,6 +201,31 @@ async def _workflow(query: str, *, fresh=False, plan_only=False, approved_plan=N
         return verified_input, ready
 
     async def write(material):
+        if use_team:
+            from research.claim_team import compose
+            from research.team_evidence import TeamEvidence
+
+            data, passages, answers, checks = material
+            a = handoffs.receive(answers, "writer", "answers.prepared")
+            b = handoffs.receive(checks, "writer", "checks.prepared")
+            src = prepare_sources(data.evidence)
+            final, composition = await compose(
+                data.question,
+                src,
+                passages,
+                [a, b],
+                data.plan if approved_plan is not None else None,
+            )
+            msg = handoffs.send(
+                "team.composed", "writer", "renderer", final, answers, checks
+            )
+            draft = handoffs.receive(msg, "renderer", "team.composed")
+            audit = TeamEvidence(
+                passages=passages, answers=a, checks=b, composition=composition
+            )
+            return render_report(draft, src, data.evidence), data.evidence.model_copy(
+                update={"team_evidence": audit}
+            )
         end = perf_counter() + WRITER_TIMEOUT - 2.0
         data, ready = material
         ledger = handoffs.receive(ready, "writer", "evidence.ready")
@@ -209,8 +264,13 @@ async def _workflow(query: str, *, fresh=False, plan_only=False, approved_plan=N
     try:
         async with asyncio.timeout(RESEARCH_TIMEOUT):
             if approved_plan is None:
+                planner = create_plan
+                if use_team:
+                    from research.structured_recovery import create_robust_plan
+
+                    planner = create_robust_plan
                 proposal = await run_stage(
-                    "planner", PLANNER_TIMEOUT, lambda: create_plan(query)
+                    "planner", PLANNER_TIMEOUT, lambda: planner(query)
                 )
                 root = handoffs.send("plan.created", "planner", "coordinator", proposal)
             else:

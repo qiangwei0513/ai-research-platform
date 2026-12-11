@@ -17,6 +17,7 @@ from .version_comparison import (
     ARMS,
     FOUR_ARMS,
     MATCH,
+    TEAM_ARMS,
     pack,
     score,
     write_json,
@@ -139,6 +140,20 @@ class Comparison(unittest.TestCase):
         write_rows(middle / "raw.jsonl", records)
         return middle
 
+    def make_team_run(self):
+        dest = self.root / "team"
+        dest.mkdir()
+        write_json(
+            dest / "manifest.json",
+            {**self.man, "code_sha256": "d" * 64, "team_pair": True},
+        )
+        records = [
+            {**r, "arm": "single", "report": "同一个模型独立完成", "status": "ok"}
+            for r in lines(self.new / "raw.jsonl")
+        ]
+        write_rows(dest / "raw.jsonl", records + list(lines(self.new / "raw.jsonl")))
+        return dest
+
     def fill(self, path, *, reverse=False):
         key = {
             k["blind_id"]: k for k in lines(self.packet / "private" / "blind-key.jsonl")
@@ -211,6 +226,133 @@ class Comparison(unittest.TestCase):
         self.assertEqual(combined["rater_count"], 2)
         self.assertEqual(combined["arms"]["new_multi"]["coverage_all"], 0.25)
         self.assertEqual(combined["arms"]["single"]["coverage_all"], 0.375)
+
+    def test_team_packet_has_four_blind_arms_and_paired_all_case_denominators(self):
+        team = self.make_team_run()
+        cmd = [
+            sys.executable,
+            "-m",
+            "evaluation.version_comparison",
+            "pack",
+            "--team-pair",
+            "--data",
+            self.data,
+            "--legacy",
+            self.old,
+            "--new",
+            team,
+            "--out",
+            self.packet,
+        ]
+        subprocess.run(cmd, check=True)
+        public = list(lines(self.packet / "public/reports.jsonl"))
+        self.assertEqual(len(public), 16)
+        self.assertTrue(
+            all(
+                set(r) == {"blind_id", "question", "report", "case_id", "status"}
+                for r in public
+            )
+        )
+        meta = json.loads((self.packet / "private/manifest.json").read_text())
+        self.assertEqual(meta["schema_version"], 3)
+        self.assertIs(meta["runs"]["new"]["team_pair"], True)
+        rating = self.packet / "public/rater1.csv"
+        self.fill(rating)
+        result = score(self.data, self.packet, [rating])
+        self.assertEqual(tuple(result["arms"]), TEAM_ARMS)
+        self.assertEqual(result["attempts"], 16)
+        self.assertEqual(result["denominators"]["new_multi"]["completed"], 2)
+        self.assertEqual(result["denominators"]["strong_single"]["completed"], 4)
+        self.assertEqual(result["arms"]["new_multi"]["coverage_all"], 0.5)
+        pairs = result["paired_case_coverage"]
+        self.assertEqual(len(pairs), 6)
+        for comparator in ("strong_single", "single"):
+            pair = pairs["new_multi_vs_" + comparator]
+            self.assertEqual(
+                (pair["cases"], pair["wins"], pair["ties"], pair["losses"]),
+                (2, 1, 1, 0),
+            )
+
+    def test_team_packet_rejects_incomplete_or_mismatched_pairs(self):
+        team = self.make_team_run()
+
+        def assemble():
+            pack(self.data, self.old, team, self.packet, team_pair=True)
+
+        path = team / "manifest.json"
+        original = json.loads(path.read_text())
+        for field in (*MATCH, "team_pair", "only_arm", "parallel", "order_seed"):
+            path.write_text(json.dumps({**original, field: "wrong"}))
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                assemble()
+        path.write_text(json.dumps(original))
+        with self.assertRaises(ValueError):
+            pack(self.data, self.old, team, self.packet)
+        with self.assertRaises(ValueError):
+            pack(
+                self.data,
+                self.old,
+                team,
+                self.packet,
+                team_pair=True,
+                intermediate=self.new,
+            )
+        with self.assertRaises(ValueError):
+            pack(self.data, team, self.old, self.packet, team_pair=True)
+        raw = team / "raw.jsonl"
+        entries = list(lines(raw))
+        raw.unlink()
+        write_rows(raw, entries[1:])
+        with self.assertRaisesRegex(ValueError, "Incomplete"):
+            assemble()
+        self.assertFalse(self.packet.exists())
+
+    def test_team_generation_routes_and_resume_without_network(self):
+        target = self.root / "generated-team"
+        args = options().parse_args(
+            [
+                "--data",
+                str(self.data),
+                "--out",
+                str(target),
+                "--case",
+                "Q1",
+                "--repeats",
+                "1",
+                "--team-pair",
+            ]
+        )
+
+        class Response:
+            def model_dump(self, **kwargs):
+                return {"result": "协作报告", "messages": ["协议头"]}
+
+        with (
+            patch.dict("os.environ", {"OPENAI_API_KEY": "offline"}),
+            patch(
+                "evaluation.strong_control.generate_strong_single",
+                AsyncMock(return_value=("独立报告", {"control": True})),
+            ) as single,
+            patch(
+                "research.workflow.run_research_workflow",
+                AsyncMock(return_value=Response()),
+            ) as multi,
+        ):
+            asyncio.run(execute(args))
+            args.resume = True
+            asyncio.run(execute(args))
+        self.assertEqual(single.await_count, 1)
+        self.assertEqual(multi.await_count, 1)
+        question, budget = single.await_args.args
+        self.assertEqual(budget, args.max_model_calls)
+        multi.assert_awaited_once_with(question, profile="v4")
+        self.assertIs(
+            json.loads((target / "manifest.json").read_text())["team_pair"], True
+        )
+        records = {r["arm"]: r for r in lines(target / "raw.jsonl")}
+        self.assertEqual(records["single"]["details"], {"control": True})
+        self.assertEqual(records["multi"]["report"], "协作报告")
+        self.assertEqual(records["multi"]["details"], {"messages": ["协议头"]})
 
     def test_three_arm_score_serialization_stays_compatible(self):
         self.make()

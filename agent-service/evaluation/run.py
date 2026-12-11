@@ -35,6 +35,11 @@ def options():
     )
     p.add_argument("--repeats", type=int, default=2)
     p.add_argument(
+        "--team-pair",
+        action="store_true",
+        help="Generate the strong single-agent control and v4 team with the same caps",
+    )
+    p.add_argument(
         "--only-arm",
         choices=("single", "multi"),
         help="Generate only this arm for a version comparison (default: both arms)",
@@ -78,12 +83,16 @@ def options():
 
 async def execute(args):
     from agents import set_default_openai_api
-
     from research.telemetry import Measurement, measurement, run_hooks
     from research.web_search import search_provider
 
     from .engines import CallBudget, generate_multi, generate_single
 
+    team_pair = getattr(args, "team_pair", False)
+    if team_pair:
+        from research.workflow import run_research_workflow
+
+        from .strong_control import generate_strong_single
     if (
         min(args.parallel, args.repeats, args.max_model_calls, args.timeout) < 1
         or args.timeout > 300
@@ -106,13 +115,13 @@ async def execute(args):
     if any(c not in mapping for c in selected):
         raise ValueError("Unknown case selection")
     service = Path(__file__).resolve().parents[1]
+    engine_files = ["corpus.py", "engines.py", "run.py"]
+    if team_pair:
+        engine_files.append("strong_control.py")
     source_files = sorted(
         [
             *service.glob("research/*.py"),
-            *(
-                service / "evaluation" / f
-                for f in ("corpus.py", "engines.py", "run.py")
-            ),
+            *(service / "evaluation" / f for f in engine_files),
         ]
     )
     code_hash = hashlib.sha256(
@@ -143,6 +152,8 @@ async def execute(args):
         "hits_per_query": 3,
         "hitl": False,
     }
+    if team_pair:
+        manifest["team_pair"] = True
     only_arm = getattr(args, "only_arm", None)
     if only_arm is not None:
         manifest["only_arm"] = only_arm
@@ -205,7 +216,15 @@ async def execute(args):
             try:
                 async with asyncio.timeout(args.timeout):
                     question = mapping[cid]["question"] + "\n" + REPORT_INSTRUCTION
-                    if arm == "single":
+                    if team_pair and arm == "single":
+                        result, details = await generate_strong_single(
+                            question, args.max_model_calls
+                        )
+                    elif team_pair:
+                        response = await run_research_workflow(question, profile="v4")
+                        details = response.model_dump(mode="json")
+                        result = details.pop("result")
+                    elif arm == "single":
                         result, details = await generate_single(
                             question, args.max_model_calls
                         )

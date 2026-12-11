@@ -1,11 +1,15 @@
 """Versioned, in-process handoffs. Only message headers leave the workflow."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from research.evidence_types import EvidenceLedger
+from research.factual_editor import accepted_edit, apply_edits
+from research.numeric_evidence import numeric_hints
+from research.review_types import ReviewReceipt
 from research.schemas import (
     ReportDraft,
     SearchBundle,
@@ -15,13 +19,10 @@ from research.schemas import (
     SearchTaskResult,
     validate_search_plan,
 )
-from research.telemetry import log_event, measurement
-from research.evidence_types import EvidenceLedger
 from research.source_merge import merge_branches
+from research.team_evidence import Memo, evidence_passages, valid_memo
+from research.telemetry import log_event, measurement
 from research.writer_agent import prepare_sources
-from research.review_types import ReviewReceipt
-from research.factual_editor import accepted_edit, apply_edits
-from research.numeric_evidence import numeric_hints
 
 
 class BranchResult(BaseModel):
@@ -46,6 +47,7 @@ Role = Literal[
     "writer",
     "editor",
     "renderer",
+    "counter",
 ]
 Kind = Literal[
     "plan.created",
@@ -58,6 +60,10 @@ Kind = Literal[
     "draft.proposed",
     "draft.reviewed",
     "report.drafted",
+    "sources.shared",
+    "answers.prepared",
+    "checks.prepared",
+    "team.composed",
 ]
 # Sender, recipient and payload schema for each operation.
 ROUTES = {
@@ -71,12 +77,16 @@ ROUTES = {
     "draft.proposed": ("writer", "editor", ReportDraft),
     "draft.reviewed": ("editor", "writer", ReviewReceipt),
     "report.drafted": ("writer", "renderer", ReportDraft),
+    "sources.shared": ("coordinator", "counter", WritingInput),
+    "answers.prepared": ("analyst", "writer", Memo),
+    "checks.prepared": ("counter", "writer", Memo),
+    "team.composed": ("writer", "renderer", ReportDraft),
 }
 
 
 class MessageHeader(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
-    version: Literal["3.0"] = "3.0"
+    version: Literal["3.0", "4.0"] = "3.0"
     task_id: str = Field(min_length=1, max_length=64)
     run_id: str = Field(pattern=r"^[0-9a-f]{32}$")
     message_id: str = Field(pattern=r"^[0-9a-f]{32}$")
@@ -94,7 +104,8 @@ class Message(MessageHeader):
 class Handoffs:
     """One ledger per execution (including each phase and retry). No global mailbox."""
 
-    def __init__(self, task_id: str | None = None):
+    def __init__(self, task_id: str | None = None, *, version="3.0"):
+        self.version = version
         observed = measurement.get()
         self.run_id = uuid4().hex
         self.task_id = (
@@ -118,6 +129,7 @@ class Handoffs:
         *parents: Message,
     ) -> Message:
         return Message(
+            version=self.version,
             task_id=self.task_id,
             run_id=self.run_id,
             message_id=uuid4().hex,
@@ -125,12 +137,30 @@ class Handoffs:
             kind=kind,
             sender=sender,
             recipient=recipient,
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
             payload=payload.model_dump(mode="json"),
         )
 
     def receive(self, message: Message, recipient: Role, expected: Kind):
         """Validate at the recipient before exposing a typed payload or recording delivery."""
+        if message.version != self.version:
+            raise ValueError("消息版本与本次工作流不一致")
+        team_only = {
+            "sources.shared",
+            "answers.prepared",
+            "checks.prepared",
+            "team.composed",
+        }
+        old_only = {
+            "evidence.ready",
+            "draft.proposed",
+            "draft.reviewed",
+            "report.drafted",
+        }
+        if (expected in team_only and self.version != "4.0") or (
+            expected in old_only and self.version == "4.0"
+        ):
+            raise ValueError("此版本不使用该交接")
         sender, target, schema = ROUTES[expected]
         if (message.kind, message.sender, message.recipient) != (
             expected,
@@ -153,6 +183,10 @@ class Handoffs:
             "draft.proposed",
             "draft.reviewed",
             "report.drafted",
+            "sources.shared",
+            "answers.prepared",
+            "checks.prepared",
+            "team.composed",
         ) and any(header.kind == expected for header in self._accepted.values()):
             raise ValueError("此交接在一次执行中只能接收一次")
         data = schema.model_validate(message.payload, extra="forbid")
@@ -212,6 +246,36 @@ class Handoffs:
                 and [t.query for t in data.evidence.tasks]
                 == [item.query for item in data.plan.searches]
             )
+        elif expected == "sources.shared":
+            valid = (
+                len(parents) == 1
+                and parents[0].kind == "evidence.collected"
+                and data == payloads[0]
+            )
+        elif expected in ("answers.prepared", "checks.prepared"):
+            from research.claim_team import validate_calculations
+
+            origin = (
+                "sources.shared"
+                if expected == "checks.prepared"
+                else "evidence.collected"
+            )
+            valid = len(parents) == 1 and parents[0].kind == origin
+            if valid:
+                sources = prepare_sources(payloads[0].evidence)
+                valid = valid_memo(
+                    data, evidence_passages(sources)
+                ) and validate_calculations(data, sources)
+        elif expected == "team.composed":
+            valid = [p.kind for p in parents] == ["answers.prepared", "checks.prepared"]
+            if valid:
+                material = next(
+                    self._payloads[k]
+                    for k, h in self._accepted.items()
+                    if h.kind == "evidence.collected"
+                )
+                n = len(prepare_sources(material.evidence))
+                valid = all(all(1 <= i <= n for i in sec.source_ids) for _, sec in data)
         elif expected == "evidence.ready":
             valid = len(parents) == 1 and parents[0].kind == "evidence.collected"
             if valid:
