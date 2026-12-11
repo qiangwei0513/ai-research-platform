@@ -1,5 +1,8 @@
 # 固定资料上的单 Agent 与多 Agent 对比
 
+最新 L 集的四组运行、盲评、按题配对重算见[v4 复现说明](../../eval/results-v4/README.md)。
+
+
 在 `agent-service` 下执行命令。使用项目已有的 `OPENAI_API_KEY`、`OPENAI_BASE_URL` 和 `RESEARCH_MODEL`，也可以用 `--model` 指定实际部署的模型。默认走 OpenAI 兼容的 Chat Completions 接口。需要支持函数调用和结构化输出，运行前应先验证一组配对样本。本地 Ollama 可设置 `OPENAI_BASE_URL=http://127.0.0.1:11434/v1` 和非空占位密钥。示例命令使用已由 `uv sync --locked` 安装的环境。
 
 ```sh

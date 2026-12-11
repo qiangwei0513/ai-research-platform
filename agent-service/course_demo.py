@@ -1,20 +1,18 @@
 """Optional local reviewer app. Use the normal main:app for unrestricted web research."""
 
+import json
+import os
 from pathlib import Path
 
 from agents import set_default_openai_api
-
 from evaluation.corpus import FrozenSearch, load_data
 from main import app as research_app
 from research.web_search import search_provider
-
-import json
-import os
 from starlette.responses import JSONResponse
 
 ROOT = Path(__file__).resolve().parents[1]
 cases, documents = [], {}
-for directory in (ROOT / "eval", ROOT / "eval" / "holdout-v2", ROOT / "eval" / "holdout-v3"):
+for directory in (ROOT / "eval", ROOT / "eval" / "holdout-v2", ROOT / "eval" / "holdout-v3", ROOT / "eval" / "holdout-v4"):
     questions, grouped = load_data(directory)
     if documents.keys() & grouped.keys():
         raise ValueError("课程材料包含重复题号")

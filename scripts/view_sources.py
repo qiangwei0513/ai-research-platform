@@ -18,7 +18,7 @@ def read_rows(folder, name):
 
 
 def main():
-    folders = [ROOT / "eval", ROOT / "eval" / "holdout-v2", ROOT / "eval" / "holdout-v3"]
+    folders = [ROOT / "eval", ROOT / "eval" / "holdout-v2", ROOT / "eval" / "holdout-v3", ROOT / "eval" / "holdout-v4"]
     documents = {}
     cases = []
     for folder in folders:

@@ -5,6 +5,7 @@ import copy
 import html
 import json
 import os
+import re
 from pathlib import Path
 import secrets
 import sys
@@ -84,8 +85,7 @@ def verify_edits(report, numbered):
             "rendered_replacements_verified": len(edits)}
 
 
-def verify_version(report, question, version):
-    """Verify a persisted Go report, including the handoffs of its actual protocol version."""
+def verified_search_sources(report):
     search = report["search"]
     tasks = search["tasks"]
     require([t["query"] for t in tasks] == [s["query"] for s in report["plan"]["searches"]],
@@ -94,7 +94,14 @@ def verify_version(report, question, version):
         expected = normalize("NFC", item["query"]).strip()
         require(item["status"] == "success" and item["executed_queries"] == [expected],
                 "The returned search did not execute exactly the approved query.")
-    numbered = numbered_sources(search["sources"])
+    return numbered_sources(search["sources"])
+
+
+def verify_version(report, question, version):
+    """Verify a persisted Go report, including the handoffs of its actual protocol version."""
+    search = report["search"]
+    tasks = search["tasks"]
+    numbered = verified_search_sources(report)
     ledger = search.get("evidence_review") or {}
     records = ledger.get("records") or []
     require(1 <= len(records) <= 36, "No bounded evidence records found.")
@@ -157,6 +164,103 @@ def verify_v3(report, question):
     return verify_version(report, question, "3.0")
 
 
+def verify_v4(report, question):
+    """Check the persisted review graph, literal source anchors and rendered links."""
+    numbered = verified_search_sources(report)
+    tasks = report["search"]["tasks"]
+    require(2 <= len(tasks) <= 3 and numbered, "Expected 2–3 approved searches and usable sources.")
+    messages = report["messages"]
+    routes = {
+        "plan.created": ("planner", "coordinator"), "plan.review_requested": ("coordinator", "human"),
+        "plan.approved": ("human", "coordinator"), "search.assigned": ("coordinator", "search"),
+        "search.returned": ("search", "coordinator"), "evidence.collected": ("coordinator", "analyst"),
+        "sources.shared": ("coordinator", "counter"), "answers.prepared": ("analyst", "writer"),
+        "checks.prepared": ("counter", "writer"), "team.composed": ("writer", "renderer"),
+    }
+    groups = {k: [] for k in routes}
+    known = set()
+    for m in messages:
+        k, key = m["kind"], m["message_id"]
+        require(m["version"] == "4.0" and k in routes and (m["sender"], m["recipient"]) == routes[k],
+                "Unexpected v4 role, operation or version.")
+        require(key not in known and set(m["parents"]) <= known, "Duplicate or out-of-order v4 handoff.")
+        known.add(key)
+        groups[k].append(m)
+    for kind, rows in groups.items():
+        expected = len(tasks) if kind in {"search.assigned", "search.returned"} else 1
+        require(len(rows) == expected, f"Unexpected {kind} message count.")
+    ids = {kind: [m["message_id"] for m in rows] for kind, rows in groups.items()}
+    parents = {kind: [m["parents"] for m in rows] for kind, rows in groups.items()}
+    before = groups["plan.created"][0]["run_id"]
+    after = groups["plan.approved"][0]["run_id"]
+    require(before != after and all(
+        m["run_id"] == (before if m["kind"] in {"plan.created", "plan.review_requested"} else after)
+        for m in messages
+    ), "A v4 message is bound to the wrong phase.")
+    for kind, expected in {
+        "plan.created": [], "plan.review_requested": ids["plan.created"], "plan.approved": [],
+        "sources.shared": ids["evidence.collected"], "answers.prepared": ids["evidence.collected"],
+        "checks.prepared": ids["sources.shared"], "team.composed": ids["answers.prepared"] + ids["checks.prepared"],
+    }.items():
+        require(parents[kind] == [expected], f"Wrong parent chain for {kind}.")
+    require(all(p == ids["plan.approved"] for p in parents["search.assigned"]) and
+            all(len(p) == 1 for p in parents["search.returned"]) and
+            {p[0] for p in parents["search.returned"]} == set(ids["search.assigned"]) and
+            sorted(parents["evidence.collected"][0]) == sorted(ids["search.returned"]),
+            "Search branches diverged from the approved v4 plan.")
+    evidence = report["search"].get("team_evidence") or {}
+    passages = evidence.get("passages", [])
+    registry = {}
+    require(1 <= len(passages) <= 64, "No bounded passage registry.")
+    for i, r in enumerate(passages, 1):
+        require(type(r.get("id")) is int and r["id"] == i and original_quote(r.get("source_id"), r.get("quote"), numbered),
+                "A passage is not a literal excerpt of its numbered source.")
+        registry[i] = r["source_id"]
+    branch_stats = {}
+    for branch in ("answers", "checks"):
+        memo = evidence.get(branch) or {}
+        ok, findings, calculations = (memo.get(k) for k in ("available", "findings", "calculations"))
+        require(type(ok) is bool and type(memo.get("rejected")) is int and memo["rejected"] >= 0 and
+                isinstance(findings, list) and len(findings) <= 8 and isinstance(calculations, list) and
+                len(calculations) <= 3 and (ok or not (findings or calculations)), "Invalid v4 advisory receipt.")
+        anchors = 0
+        for f in findings:
+            points = f.get("evidence_ids")
+            require(all(isinstance(f.get(k), str) and f[k].strip() for k in ("point", "answer")) and
+                    isinstance(points, list) and points and all(type(i) is int and i in registry for i in points)
+                    and len(set(points)) == len(points), "An advisory finding lost its original sentence references.")
+            anchors += len(points)
+        for calc in calculations:
+            result = calc.get("result") or {}
+            operands = calc["request"]["operands"] + ([calc["request"]["population"]] if calc["request"].get("population") else [])
+            require(result.get("ok") is True and result.get("op") == calc["request"].get("op") and
+                    result.get("boundary") and result.get("formula") and operands and
+                    result.get("source_ids") == list(dict.fromkeys(op["source_id"] for op in operands)),
+                    "Calculation receipt lost its boundary or cited sources.")
+            for op in operands:
+                number = op.get("source_id")
+                require(isinstance(number, str) and number.isascii() and number.isdecimal()
+                        and original_quote(int(number), op.get("quote"), numbered),
+                        "Calculation operand does not match its numbered source.")
+        branch_stats[branch] = dict(available=ok, findings=len(findings), sentence_references=anchors,
+                                    calculations_with_source_and_boundary=len(calculations), rejected=memo["rejected"])
+    # The persisted API result contains source-level links. An evidence sentence ID
+    # may differ from its source number. Check every body link and its destination.
+    markdown, sep, _ = report["result"].partition("\n\n## 搜索状态说明\n\n")
+    headings = re.findall(r"^## (.+)$", markdown, re.MULTILINE)
+    require(sep and headings == list(SECTION_TITLES.values()), "Missing final report section.")
+    citations = re.findall(r"\[(\d+)\]\(<([^>\n]+)>\)", markdown)
+    require(citations and len(citations) == markdown.count("](<"), "Missing or malformed v4 source links.")
+    for ref, url in citations:
+        source = int(ref)
+        require(source in registry.values() and numbered[source - 1][0] == url,
+                "Rendered source number does not match its original URL.")
+    return {"version": "4.0", "executed_queries_verified": len(tasks), "sources_numbered": len(numbered),
+            "separate_runs": True, "independent_branch_parents_verified": True,
+            "original_passages_verified": len(registry), "advisory_receipts": branch_stats,
+            "rendered_source_links_verified": len(citations)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="http://127.0.0.1:8080")
@@ -165,6 +269,7 @@ def main():
     parser.add_argument("--timeout", type=int, default=960, help="Maximum seconds per waiting phase")
     parser.add_argument("--output", type=Path, help="Optional local JSON with task, approval, usage, report and runs")
     checks = parser.add_mutually_exclusive_group()
+    checks.add_argument("--require-v4", action="store_true", help="Verify both prewriting branches, literal sentence references and final source links")
     checks.add_argument("--require-v3", action="store_true", help="Check approved queries, original evidence, editor handoffs, prior sections, accepted proofs and final text")
     checks.add_argument("--require-v2", action="store_true", help="Check direct retrieval, numbered original excerpts and the complete v2 message graph")
     args = parser.parse_args()
@@ -229,10 +334,13 @@ def main():
     stages = [r["stage"] for r in runs]
     require(stages.count("planner") == 1 and "search" in stages and "writer" in stages, f"Unexpected completed stage sequence: {stages}")
     kinds = {m["kind"] for m in report["messages"]}
-    require({"plan.review_requested", "plan.approved", "search.assigned", "evidence.ready", "report.drafted"} <= kinds, "Incomplete handoff trace.")
+    end_kinds = {"team.composed", "answers.prepared", "checks.prepared"} if args.require_v4 or "team.composed" in kinds else {"evidence.ready", "report.drafted"}
+    require({"plan.review_requested", "plan.approved", "search.assigned"} | end_kinds <= kinds, "Incomplete handoff trace.")
     require(all(m["task_id"] == done["id"] for m in report["messages"]), "Message belongs to the wrong task.")
     verification = {}
-    if args.require_v3:
+    if args.require_v4:
+        verification = verify_v4(report, args.question)
+    elif args.require_v3:
         verification = verify_v3(report, args.question)
     elif args.require_v2:
         verification = verify_v2(report, args.question)

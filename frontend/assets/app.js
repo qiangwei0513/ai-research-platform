@@ -224,6 +224,83 @@ function renderEditorReview(review, sources) {
   return panel;
 }
 
+// The two memos are independent inputs to the Composer. Resolve sentence IDs
+// against the same bounded snippets and source numbering used for the report.
+function renderTeamEvidence(team, sources) {
+  const panel = element("section", "editor-review team-evidence");
+  panel.append(element("h3", "", "团队核证"),
+    element("p", "", "撰稿前，两个角色分别阅读同一组资料，独立提交答题意见和反证意见。成稿可能采用或舍弃这些建议。"),
+    element("p", "editor-meta", "每条引文均按编号在本次检索片段中定位。原文是否支持该项判断、计算条件是否适用，仍需结合上下文核对。"));
+  const rows = new Map(writerSourceRows(sources).filter(r => r.id).map(r => [r.id, r]));
+  const passages = new Map();
+  const text = v => typeof v === "string" && v.trim().length > 0;
+  for (const p of Array.isArray(team.passages) ? team.passages : []) {
+    if (!Number.isSafeInteger(p?.id) || p.id < 1) continue;
+    const row = rows.get(p.source_id);
+    // Ambiguous IDs must not be silently resolved to one of the competing rows.
+    if (passages.has(p.id) || !row || !text(p.quote) || !row.snippets.some(s => s.includes(p.quote))) {
+      passages.set(p.id, null);
+    } else {
+      passages.set(p.id, {row, quote:p.quote});
+    }
+  }
+  function appendQuote(parent, row, quote, prefix) {
+    const title = text(row.source.title) ? row.source.title : "未提供标题";
+    parent.append(element("p", "editor-meta", prefix + "来源 " + row.id + " · " + title),
+      element("blockquote", "evidence-quote team-quote", quote));
+  }
+  for (const [key, label] of [["answers", "答题意见"], ["checks", "反证意见"]]) {
+    const memo = team[key], detail = element("details", "editor-change team-memo");
+    detail.append(element("summary", "", label));
+    panel.append(detail);
+    if (!memo || typeof memo.available !== "boolean" || !Array.isArray(memo.findings) || !Array.isArray(memo.calculations)) {
+      detail.append(element("p", "", "本份意见的记录不完整。"));
+      continue;
+    }
+    if (!memo.available) {
+      detail.append(element("p", "", "本次未取得该角色的意见。"));
+      continue;
+    }
+    if (!memo.findings.length && !memo.calculations.length) detail.append(element("p", "", "本份意见未保留建议或计算。"));
+    if (Number.isSafeInteger(memo.rejected) && memo.rejected > 0)
+      detail.append(element("p", "editor-meta", `有 ${memo.rejected} 项记录未通过输入校验。`));
+    for (const f of memo.findings.slice(0, 8)) {
+      if (!text(f?.point) || !text(f.answer)) { detail.append(element("p", "", "有一项建议缺少事项或回答。")); continue; }
+      const item = element("section", "team-finding");
+      item.append(element("h4", "", f.point), element("p", "editor-passage", f.answer));
+      const ids = Array.isArray(f.evidence_ids) ? [...new Set(f.evidence_ids)] : [];
+      if (!ids.length) item.append(element("p", "editor-meta", "此项未提供证据句编号。"));
+      for (const id of ids) {
+        const p = passages.get(id);
+        if (p) appendQuote(item, p.row, p.quote, `证据句 ${id} · `);
+        else item.append(element("p", "editor-meta", "有一条引用无法定位到当前来源中的原文。"));
+      }
+      detail.append(item);
+    }
+    for (const calc of memo.calculations.slice(0, 3)) {
+      const r = calc?.result, inputs = r?.sources;
+      if (r?.ok !== true || !text(r.formula) || !text(r.boundary) || !Array.isArray(inputs) || !inputs.length) {
+        detail.append(element("p", "", "有一项计算记录不完整。")); continue;
+      }
+      // The receipt stores the source number as a string and snippet_index is zero-based.
+      const bound = inputs.map(input => {
+        const row = typeof input?.source_id === "string" && /^[1-9]\d*$/.test(input.source_id) ? rows.get(Number(input.source_id)) : null;
+        if (!row || !text(input.quote) || !Number.isInteger(input.snippet_index) || !row.snippets[input.snippet_index]?.includes(input.quote)) return null;
+        return {row, quote:input.quote};
+      });
+      if (bound.some(x => !x)) {
+        detail.append(element("p", "editor-meta", "有一项计算的输入无法定位到当前来源，未展示算式。")); continue;
+      }
+      const item = element("section", "team-calculation");
+      item.append(element("h4", "", "计算记录"), element("p", "editor-passage", r.formula),
+        element("h4", "", "计算适用条件"), element("p", "", r.boundary));
+      for (const {row, quote} of bound) appendQuote(item, row, quote, "计算输入 · ");
+      detail.append(item);
+    }
+  }
+  return panel;
+}
+
 function renderSources(sources, review) {
   const panel = $("panel-sources"), rows = writerSourceRows(sources);
   panel.replaceChildren();
@@ -303,10 +380,13 @@ function showResult(data, duration = Date.now() - state.startedAt) {
   if (hasSources) renderSources(sources, data.search.evidence_review);
   const editor = research && data.search?.editor_review;
   const hasEditor = editor && typeof editor === "object" && !Array.isArray(editor);
+  const team = research && data.search?.team_evidence;
+  const hasTeam = team && typeof team === "object" && !Array.isArray(team);
   const messages = Array.isArray(data.messages) ? data.messages.filter(m => m && typeof m === "object") : [];
-  $("tab-trace").hidden = !messages.length && !hasEditor;
+  $("tab-trace").hidden = !messages.length && !hasEditor && !hasTeam;
   PlanReview.trace($("panel-trace"), messages);
   if (hasEditor) $("panel-trace").prepend(renderEditorReview(editor, sources));
+  if (hasTeam) $("panel-trace").prepend(renderTeamEvidence(team, sources));
   if (hasSources && Array.isArray(data.search.evidence_review?.records) && !$("tab-trace").hidden) {
     const evidenceLink = element("button", "secondary-button", "查看本次分析采用的原文摘录");
     evidenceLink.type = "button";

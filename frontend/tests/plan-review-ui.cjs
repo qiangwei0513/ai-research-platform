@@ -99,12 +99,50 @@ async function main() {
     await showEditor({status:"reviewed",edits:[null,{}],rejected:"invalid"});
     await page.locator("#tab-trace").click();await trace.getByText("复核记录不完整。").waitFor();
     assert.equal(await trace.locator(".editor-proof").count(),0);
+    const teamSources=[
+      {url:"ftp://example.test/archive",title:"未编号",snippets:["旧数据"]},
+      {url:"https://example.test/north",title:"北区记录",snippets:["北区登记 8 户。"]},
+      {url:"https://example.test/south",title:"南区记录",snippets:["南区登记 5 户。"]},
+    ];
+    const teamNotes={
+      passages:[{id:17,source_id:1,quote:"北区登记 8 户。"},{id:26,source_id:2,quote:"南区登记 5 户。"},
+        {id:3,source_id:2,quote:"实际未出现的句子"},{id:4,source_id:1,quote:"北区登记 8 户。"},{id:4,source_id:2,quote:"南区登记 5 户。"}],
+      answers:{available:true,rejected:1,findings:[{point:"两个区各登记了多少户？",answer:"<img src=x onerror=alert(1)>北区 8 户，南区 5 户。",evidence_ids:[17,26,3,4]}],calculations:[]},
+      checks:{available:true,rejected:0,findings:[{point:"两区能直接相加吗？",answer:"需要核对重复登记。",evidence_ids:[26]}],
+        calculations:[{result:{ok:true,formula:"8 户 + 5 户 = 13 户",boundary:"仅当登记口径相同且两区不重叠时适用。",
+          sources:[{source_id:"1",snippet_index:0,quote:"北区登记 8 户。"},{source_id:"2",snippet_index:0,quote:"南区登记 5 户。"}]}},
+          {result:{ok:true,formula:"不应展示的计算",boundary:"未核实",sources:[{source_id:"2",snippet_index:0,quote:"北区登记 8 户。"}]}}]}
+    };
+    const showTeam=async team=>page.evaluate(({team,sources})=>showResult({result:"团队报告",search:{sources,team_evidence:team},messages:[]}),{team,sources:teamSources});
+    await showTeam(teamNotes);
+    await page.locator("#tab-trace").click();
+    const teamPanel=trace.locator(".team-evidence"), memos=teamPanel.locator("details.team-memo");
+    await teamPanel.getByRole("heading",{name:"团队核证"}).waitFor();
+    await teamPanel.getByText(/撰稿前，两个角色分别阅读同一组资料/).waitFor();
+    assert.equal(await memos.count(),2);
+    await memos.nth(0).locator("summary").click();
+    await memos.nth(1).locator("summary").click();
+    const firstFinding=memos.nth(0).locator(".team-finding");
+    assert.equal(await teamPanel.locator("img").count(),0);
+    assert.equal(await firstFinding.locator(".editor-passage").innerText(),teamNotes.answers.findings[0].answer);
+    assert.deepEqual(await firstFinding.locator(".team-quote").allTextContents(),["北区登记 8 户。","南区登记 5 户。"]);
+    await firstFinding.getByText("证据句 26 · 来源 2 · 南区记录").waitFor();
+    assert.equal(await firstFinding.getByText("有一条引用无法定位到当前来源中的原文。").count(),2);
+    const calculation=memos.nth(1).locator(".team-calculation");
+    await calculation.getByText("8 户 + 5 户 = 13 户").waitFor();
+    await calculation.getByText("仅当登记口径相同且两区不重叠时适用。").waitFor();
+    assert.deepEqual(await calculation.locator(".team-quote").allTextContents(),["北区登记 8 户。","南区登记 5 户。"]);
+    assert.equal(await memos.nth(1).getByText("不应展示的计算").count(),0);
+    await showTeam({...teamNotes,checks:{available:false,rejected:0,findings:[],calculations:[]}});
+    await page.locator("#tab-trace").click();await memos.nth(1).locator("summary").click();
+    await memos.nth(1).getByText("本次未取得该角色的意见。").waitFor();
     await page.evaluate(({sources,message})=>showResult({result:"旧版历史",search:{sources},messages:[message]}),{sources,message});
     await page.locator("#tab-sources").click(); assert.equal(await sourcePanel.locator(".evidence-review").count(),0);
     await page.locator("#tab-trace").click(); assert.equal(await page.getByRole("button",{name:"查看本次分析采用的原文摘录"}).count(),0);
     assert.equal(await trace.locator(".editor-review").count(),0);
+    assert.equal(await trace.locator(".team-evidence").count(),0);
     assert.deepEqual(errors,[]);
-    console.log("PASS  logged-in plan approval, refresh, edited search term, v1/v2/v3 trace, editor diff and proof provenance, verified excerpts, citation numbering, old histories");
+    console.log("PASS  logged-in plan approval, refresh, edited search term, v1/v2/v3/v4 trace, independent pre-draft memos, source-bound calculation inputs, editor diff and proof provenance, verified excerpts, citation numbering, old histories");
   } finally { await browser?.close();server.close(); }
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

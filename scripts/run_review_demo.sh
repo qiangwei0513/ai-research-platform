@@ -4,7 +4,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 profile="${1:-v3}"
-case "$profile" in v2|v3) ;; *) echo "用法: bash scripts/run_review_demo.sh v2或v3"; exit 2 ;; esac
+case "$profile" in v2|v3|v4) ;; *) echo "用法: bash scripts/run_review_demo.sh [v2|v3|v4]"; exit 2 ;; esac
+export RESEARCH_FLOW_PROFILE="$profile"
 : "${RESEARCH_MODEL:=qwen3:4b-instruct-2507-q4_K_M}"
 : "${OPENAI_BASE_URL:=http://127.0.0.1:11434/v1}"
 : "${OPENAI_API_KEY:=ollama}"

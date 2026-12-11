@@ -19,6 +19,7 @@ from pathlib import Path
 
 ARMS = ("single", "legacy_multi", "new_multi")
 FOUR_ARMS = ("single", "legacy_multi", "intermediate_multi", "new_multi")
+TEAM_ARMS = ("single", "legacy_multi", "strong_single", "new_multi")
 SEALED = ("public/reports.jsonl", "public/reference.jsonl", "private/blind-key.jsonl")
 COST = ("seconds", "model_calls", "searches", "tokens")
 
@@ -98,6 +99,7 @@ def load_suite(label, packet, score_path, raters, note, names=None):
     layout = {
         1: (ARMS, {"legacy", "new"}),
         2: (FOUR_ARMS, {"legacy", "intermediate", "new"}),
+        3: (TEAM_ARMS, {"legacy", "new"}),
     }.get(meta["schema_version"])
     require(
         layout and set(meta["runs"]) == layout[1] and hashes == meta["artifacts"],
@@ -110,6 +112,13 @@ def load_suite(label, packet, score_path, raters, note, names=None):
     arm_names["new_multi"] = (
         "多 Agent v3" if "intermediate_multi" in arms else "多 Agent v2"
     )
+    if arms == TEAM_ARMS:
+        require(meta["runs"]["new"].get("team_pair") is True, f"{label} 实验组标记缺失")
+        arm_names.update(
+            legacy_multi="多 Agent v3",
+            strong_single="强单 Agent",
+            new_multi="多 Agent v4",
+        )
     require(
         all(a in arms and name.strip() for a, name in (names or {}).items()),
         f"{label} 实验组或显示名称无效",
@@ -272,7 +281,7 @@ def load_suite(label, packet, score_path, raters, note, names=None):
     return {
         "label": label,
         "note": note,
-        "arm_labels": arm_names,
+        "arm_labels": {a: arm_names[a] for a in arms},
         "cases": cases,
         **summary,
         "paired": list(sc.get("paired_case_coverage", {}).values()),
@@ -293,7 +302,7 @@ td,th{padding:.55rem .7rem;text-align:left;border-bottom:1px solid var(--line);w
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.85rem;margin:1rem 0}
 .cards.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 article,details.panel{background:white;border:1px solid var(--line);border-radius:.55rem;padding:.9rem 1rem}
-article{border-top:4px solid #546d87}article.legacy_multi{border-top-color:#9b784e}article.intermediate_multi{border-top-color:#7763a4}article.new_multi{border-top-color:var(--teal)}
+article{border-top:4px solid #546d87}article.legacy_multi{border-top-color:#9b784e}article.intermediate_multi,article.strong_single{border-top-color:#7763a4}article.new_multi{border-top-color:var(--teal)}
 h3,h4{margin:.25rem 0 .5rem}details{margin:.55rem 0}summary{color:var(--teal);font-weight:600}
 .note{color:#486164}.report,.source,.review,.raw{overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.7}
 a{color:#075d5a}.raw{font-family:ui-monospace,monospace;font-size:.9rem}ol{padding-left:1.5rem}.docs details{border-bottom:1px solid var(--line);padding:.35rem 0}

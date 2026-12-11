@@ -121,6 +121,33 @@ class ReviewTests(unittest.TestCase):
                 "三组", self.packet, self.sc, [], "", {"intermediate_multi": "不存在"}
             )
 
+    def test_team_packet_shows_correct_four_systems_and_six_pairs(self):
+        t = self.fixture
+        run = t.make_team_run()
+        t.packet = t.root / "team-four"
+        pack(t.data, t.old, run, t.packet, team_pair=True)
+        sheet = t.packet / "public/rater1.csv"
+        t.fill(sheet)
+        scores = t.root / "team-score.json"
+        write_json(scores, score(t.data, t.packet, [sheet]))
+        suite = reader.load_suite("新协作流程", t.packet, scores, [sheet], "")
+        parser = PayloadParser()
+        parser.feed(reader.render([suite]))
+        (data,) = json.loads(parser.payload)
+        self.assertEqual(
+            list(data["arm_labels"].items()),
+            [
+                ("single", "单 Agent"),
+                ("legacy_multi", "多 Agent v3"),
+                ("strong_single", "强单 Agent"),
+                ("new_multi", "多 Agent v4"),
+            ],
+        )
+        self.assertEqual(len(data["paired"]), 6)
+        self.assertEqual(
+            data["cases"][0]["trials"][0]["strong_single"]["text"], "同一个模型独立完成"
+        )
+
     def test_mixed_scores_and_modified_reports_rejected(self):
         result = reader.read(self.sc)
         result["per_case"][0]["single"]["seconds"] += 1
