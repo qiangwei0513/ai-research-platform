@@ -200,6 +200,14 @@ class WorkflowTest(unittest.IsolatedAsyncioTestCase):
             )
 
         patcher = patch("research.workflow.build_evidence", side_effect=fixture)
+        from research.review_types import ReviewReceipt
+
+        editor = patch(
+            "research.workflow.inspect_draft",
+            AsyncMock(return_value=ReviewReceipt(status="reviewed")),
+        )
+        editor.start()
+        self.addCleanup(editor.stop)
         self.review_spy = patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -241,13 +249,23 @@ class WorkflowTest(unittest.IsolatedAsyncioTestCase):
         kinds = [m.kind for m in result.messages]
         self.assertEqual(kinds.count("search.assigned"), 2)
         self.assertEqual(kinds.count("search.returned"), 2)
-        self.assertEqual(result.messages[-2].kind, "evidence.ready")
-        self.assertEqual(result.messages[-2].parents, (result.messages[-3].message_id,))
+        sequence = result.messages[-5:]
         self.assertEqual(
-            set(result.messages[-3].parents),
+            [m.kind for m in sequence],
+            [
+                "evidence.collected",
+                "evidence.ready",
+                "draft.proposed",
+                "draft.reviewed",
+                "report.drafted",
+            ],
+        )
+        self.assertEqual(
+            set(sequence[0].parents),
             {m.message_id for m in result.messages if m.kind == "search.returned"},
         )
-        self.assertEqual(result.messages[-1].parents, (result.messages[-2].message_id,))
+        for x, y in zip(sequence[1:], sequence):
+            self.assertEqual(x.parents, (y.message_id,))
         self.assertTrue(all("payload" not in m.model_dump() for m in result.messages))
 
     async def test_http_phases_are_separate_and_preserve_human_edits(self):
@@ -321,6 +339,34 @@ class WorkflowTest(unittest.IsolatedAsyncioTestCase):
                 )
                 self.assertEqual(response.status_code, 422)
                 full.assert_not_called()
+
+    async def test_reject_editor_patch_with_wrong_evidence(self):
+        from research.review_types import ReviewReceipt, SectionEdit
+
+        patch_claim = SectionEdit(
+            section="analysis",
+            replacement="伪造的修改",
+            expression="",
+            proofs=[EvidenceRecord(source_id=1, quote="原文没有这句话")],
+        )
+        with (
+            patch(
+                "research.workflow.create_plan", AsyncMock(return_value=example_plan())
+            ),
+            patch("research.searcher.run_search_task", side_effect=search_fixture),
+            patch(
+                "research.workflow.draft_report",
+                AsyncMock(return_value=draft_fixture()),
+            ),
+            patch(
+                "research.workflow.inspect_draft",
+                AsyncMock(
+                    return_value=ReviewReceipt(status="reviewed", edits=[patch_claim])
+                ),
+            ),
+        ):
+            with self.assertRaises(WorkflowError):
+                await run_research_workflow("题目")
 
     async def test_reject_fabricated_analyst_message_before_writer(self):
         self.review_spy.side_effect = lambda *args: EvidenceLedger(

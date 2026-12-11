@@ -3,6 +3,7 @@ from typing import Literal
 from datetime import datetime
 
 from research.evidence_types import EvidenceLedger
+from research.review_types import ReviewReceipt
 
 
 class SearchItem(BaseModel):
@@ -40,6 +41,7 @@ class SearchBundle(BaseModel):
     tasks: list[SearchTaskResult]
     sources: list[SearchSource]
     evidence_review: EvidenceLedger | None = None
+    editor_review: ReviewReceipt | None = None
 
 
 class ReportSection(BaseModel):

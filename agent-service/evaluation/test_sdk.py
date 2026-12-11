@@ -43,6 +43,8 @@ class SDKIntegration(unittest.TestCase):
                     },
                     ensure_ascii=False,
                 )
+            elif "独立事实编辑" in instruction:
+                answer = json.dumps({"edits":[]})
             elif "可核查的原始证据" in instruction:
                 answer = json.dumps({"facets": ["周一晚间"], "records": [
                     {"source_id": 1, "quote": "周一晚间开放。"}
@@ -150,7 +152,7 @@ class SDKIntegration(unittest.TestCase):
                     for line in (root / "out" / "raw.jsonl").read_text().splitlines()
                 ]
                 self.assertEqual([r["status"] for r in rows], ["ok", "ok"], rows)
-                self.assertEqual(sorted(r["model_calls"] for r in rows), [3, 3])
+                self.assertEqual(sorted(r["model_calls"] for r in rows), [3, 4])
                 multi = next(r for r in rows if r["arm"] == "multi")
                 self.assertEqual(multi["search_queries"], 2)
                 self.assertEqual(multi["details"]["search"]["evidence_review"]["records"][0]["quote"], "周一晚间开放。")

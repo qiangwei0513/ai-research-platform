@@ -24,6 +24,8 @@ writer_agent = Agent(
         "若问到时间、比例、金额或比较，给出题内可算出的具体值和简短算式，核对分母、对象和单位。"
         "applicability 只说这些材料在哪个对象、时段或条件下成立；limitations 只写影响本题结论的真实缺口。"
         "材料已回答的问题不要写作缺口，未记载不等于不存在、禁止或不可能。不要添加常识背景或无关建议。"
+        "比较时列出各自的值或条件，并明确哪些记录与本题的对象、时期、正式状态相符。若证据相互冲突，保留双方及其出处。"
+        "计算时写清每一项计入或排除的理由。资料不足时说清已有记录实际测量什么、还缺什么，不补写未经证实的流程。"
         "回答时尽可能沿用原文术语，严格区分主体。每节 text 是简短纯文本，不能写网址和引用标记。"
         "每节 source_ids 仅列实际支持本节具体内容的编号。必要时可跨来源计算，引用各输入来源。"
         "核算候选只在条件一致时使用。逐项回看原问题，避免只给结论而遗漏所问的原因、数值或联系人等细节。"
@@ -207,7 +209,12 @@ def writer_material(bundle):
 
 
 async def draft_report(
-    query: str, plan: SearchPlan, bundle: SearchBundle, *, reviewed=False
+    query: str,
+    plan: SearchPlan,
+    bundle: SearchBundle,
+    *,
+    reviewed=False,
+    independent_review=False,
 ) -> ReportDraft:
     query = query.strip()
     if not 1 <= len(query) <= 5000:
@@ -236,6 +243,8 @@ async def draft_report(
     started = monotonic()
     async with asyncio.timeout(WRITER_TIMEOUT):
         first = await generate(prompt)
+        if independent_review:
+            return first
         errors, warnings = draft_checks(first, query, material, calculations)
         remaining = WRITER_TIMEOUT - (monotonic() - started) - 1.0
         if not (errors or warnings) or remaining < 3:

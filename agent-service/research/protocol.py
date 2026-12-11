@@ -19,6 +19,9 @@ from research.telemetry import log_event, measurement
 from research.evidence_types import EvidenceLedger
 from research.source_merge import merge_branches
 from research.writer_agent import prepare_sources
+from research.review_types import ReviewReceipt
+from research.factual_editor import accepted_edit, apply_edits
+from research.numeric_evidence import numeric_hints
 
 
 class BranchResult(BaseModel):
@@ -35,7 +38,14 @@ class WritingInput(BaseModel):
 
 
 Role = Literal[
-    "planner", "coordinator", "human", "search", "analyst", "writer", "renderer"
+    "planner",
+    "coordinator",
+    "human",
+    "search",
+    "analyst",
+    "writer",
+    "editor",
+    "renderer",
 ]
 Kind = Literal[
     "plan.created",
@@ -45,6 +55,8 @@ Kind = Literal[
     "search.returned",
     "evidence.collected",
     "evidence.ready",
+    "draft.proposed",
+    "draft.reviewed",
     "report.drafted",
 ]
 # Sender, recipient and payload schema for each operation.
@@ -56,13 +68,15 @@ ROUTES = {
     "search.returned": ("search", "coordinator", BranchResult),
     "evidence.collected": ("coordinator", "analyst", WritingInput),
     "evidence.ready": ("analyst", "writer", EvidenceLedger),
+    "draft.proposed": ("writer", "editor", ReportDraft),
+    "draft.reviewed": ("editor", "writer", ReviewReceipt),
     "report.drafted": ("writer", "renderer", ReportDraft),
 }
 
 
 class MessageHeader(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
-    version: Literal["2.0"] = "2.0"
+    version: Literal["3.0"] = "3.0"
     task_id: str = Field(min_length=1, max_length=64)
     run_id: str = Field(pattern=r"^[0-9a-f]{32}$")
     message_id: str = Field(pattern=r"^[0-9a-f]{32}$")
@@ -136,6 +150,8 @@ class Handoffs:
             "plan.review_requested",
             "evidence.collected",
             "evidence.ready",
+            "draft.proposed",
+            "draft.reviewed",
             "report.drafted",
         ) and any(header.kind == expected for header in self._accepted.values()):
             raise ValueError("此交接在一次执行中只能接收一次")
@@ -214,8 +230,36 @@ class Handoffs:
                     )
                     and all(f in payloads[0].question for f in data.facets)
                 )
-        else:
+        elif expected == "draft.proposed":
             valid = len(parents) == 1 and parents[0].kind == "evidence.ready"
+        elif expected == "draft.reviewed":
+            valid = len(parents) == 1 and parents[0].kind == "draft.proposed"
+            if valid:
+                upstream = next(
+                    self._payloads[k]
+                    for k, h in self._accepted.items()
+                    if h.kind == "evidence.collected"
+                )
+                sources = prepare_sources(upstream.evidence)
+                hints = numeric_hints(upstream.question, sources)
+                valid = (
+                    (data.status == "reviewed" or not data.edits)
+                    and {k: v.model_dump() for k, v in data.prior_sections.items()}
+                    == {
+                        e.section: getattr(payloads[0], e.section).model_dump()
+                        for e in data.edits
+                    }
+                    and len({e.section for e in data.edits}) == len(data.edits)
+                    and all(
+                        accepted_edit(e, upstream.question, sources, hints)
+                        for e in data.edits
+                    )
+                )
+        else:
+            valid = len(parents) == 1 and parents[0].kind == "draft.reviewed"
+            if valid:
+                original = self._payloads[parents[0].parents[0]]
+                valid = data == apply_edits(original, payloads[0])
         if not valid:
             raise ValueError("消息不符合当前流程或与上游载荷不一致")
         header = MessageHeader.model_validate(message.model_dump(exclude={"payload"}))

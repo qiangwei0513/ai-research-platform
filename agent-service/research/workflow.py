@@ -6,6 +6,8 @@ from pydantic import BaseModel
 
 from research.planner_agent import create_plan
 from research.evidence_agent import build_evidence
+from research.factual_editor import inspect_draft, apply_edits
+from research.review_types import ReviewReceipt
 from research.schemas import AgentRun, SearchBundle, SearchPlan
 from research.cache import bypass_search_cache, needs_fresh_search
 from research.progress import emit_progress
@@ -169,13 +171,34 @@ async def _workflow(query: str, *, fresh=False, plan_only=False, approved_plan=N
         return verified_input, ready
 
     async def write(material):
+        end = perf_counter() + WRITER_TIMEOUT - 2.0
         data, ready = material
         ledger = handoffs.receive(ready, "writer", "evidence.ready")
         bundle = data.evidence.model_copy(update={"evidence_review": ledger})
         draft = await draft_report(
-            data.question, data.plan, bundle, reviewed=approved_plan is not None
+            data.question,
+            data.plan,
+            bundle,
+            reviewed=approved_plan is not None,
+            independent_review=True,
         )
-        reply = handoffs.send("report.drafted", "writer", "renderer", draft, ready)
+        proposed = handoffs.send("draft.proposed", "writer", "editor", draft, ready)
+        first = handoffs.receive(proposed, "editor", "draft.proposed")
+        receipt = ReviewReceipt(status="unavailable")
+        remaining = end - perf_counter()
+        if remaining > 1:
+            try:
+                async with asyncio.timeout(remaining):
+                    receipt = await inspect_draft(
+                        data.question, prepare_sources(bundle), first
+                    )
+            except TimeoutError:
+                log_event("factual_editor_unavailable", error_type="TimeoutError")
+        checked = handoffs.send("draft.reviewed", "editor", "writer", receipt, proposed)
+        checked_receipt = handoffs.receive(checked, "writer", "draft.reviewed")
+        final = apply_edits(first, checked_receipt)
+        bundle = bundle.model_copy(update={"editor_review": checked_receipt})
+        reply = handoffs.send("report.drafted", "writer", "renderer", final, checked)
         validated = handoffs.receive(reply, "renderer", "report.drafted")
         report = render_report(validated, prepare_sources(data.evidence), data.evidence)
         if not isinstance(report, str) or not report.strip():
