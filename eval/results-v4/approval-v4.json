@@ -1,0 +1,629 @@
+{
+  "task": {
+    "review_plan": true,
+    "id": "b31a6edbeba7d403d00038d0ecbd725b",
+    "query": "东区图书馆周日能否开放到22点？现有记录能否支持把工作日延时试点推广到周末？",
+    "mode": "research",
+    "status": "succeeded",
+    "started_at": "2026-12-11T03:27:50.690964Z",
+    "finished_at": "2026-12-11T03:28:45.567096Z",
+    "deadline_at": "2026-12-11T03:58:01.815923Z",
+    "version": 6,
+    "async": true,
+    "attempt": 2,
+    "max_attempts": 4,
+    "execution_started_at": "2026-12-11T03:28:02.597462Z"
+  },
+  "review": {
+    "status": "succeeded",
+    "version": 3,
+    "original": {
+      "goal": "判断东区图书馆是否在周日开放至22点，并评估现有记录是否支持将工作日延时开放试点推广至周末。",
+      "searches": [
+        {
+          "query": "东区图书馆 周日 开放时间 22点 官方公告",
+          "reason": "确认东区图书馆在周日是否实际开放至22点，这是回答原始问题中‘周日能否开放到22点’的核心事实依据。查询聚焦于官方发布的开放时间公告，确保信息来源权威且直接。"
+        },
+        {
+          "query": "东区图书馆 工作日 延时开放 试点 周末 推广 政策 决策 决议",
+          "reason": "查找是否有明确政策、决策或记录表明将工作日延时开放的试点措施推广至周末，以判断现有记录是否支持此类推广。该查询覆盖‘试点’与‘推广至周末’的关键条件，避免混淆其他情境。"
+        },
+        {
+          "query": "东区图书馆 开放时间 案例研究 例外 情况 周末 vs 工作日",
+          "reason": "识别是否存在其他例外情况或对比分析，如周末与工作日开放时间差异的特殊案例，用于判断现有记录是否隐含支持或反对推广的潜在依据。此项补充用于核查是否存在未被前两项涵盖的矛盾或边缘情形。"
+        }
+      ]
+    },
+    "approved": {
+      "goal": "判断东区图书馆是否在周日开放至22点，并评估现有记录是否支持将工作日延时开放试点推广至周末。",
+      "searches": [
+        {
+          "query": "东区图书馆 周日 20:00 工作日延时试点 公告",
+          "reason": "按用户指定的子问题检索一手资料"
+        },
+        {
+          "query": "东区图书馆 工作日 延时开放 试点 周末 推广 政策 决策 决议",
+          "reason": "查找是否有明确政策、决策或记录表明将工作日延时开放的试点措施推广至周末，以判断现有记录是否支持此类推广。该查询覆盖‘试点’与‘推广至周末’的关键条件，避免混淆其他情境。"
+        },
+        {
+          "query": "东区图书馆 开放时间 案例研究 例外 情况 周末 vs 工作日",
+          "reason": "识别是否存在其他例外情况或对比分析，如周末与工作日开放时间差异的特殊案例，用于判断现有记录是否隐含支持或反对推广的潜在依据。此项补充用于核查是否存在未被前两项涵盖的矛盾或边缘情形。"
+        }
+      ]
+    },
+    "decision": "edited",
+    "decided_at": "2026-12-11T03:28:01.815923Z",
+    "reviewer": "f25773c6ccb920dabb6ab93637fd0dc6",
+    "messages": [
+      {
+        "kind": "plan.created",
+        "run_id": "44e2b9a0e7014bdb976858237572b35f",
+        "sender": "planner",
+        "parents": [],
+        "task_id": "b31a6edbeba7d403d00038d0ecbd725b",
+        "version": "4.0",
+        "recipient": "coordinator",
+        "created_at": "2026-12-11T03:28:01.500499Z",
+        "message_id": "8affa01779fd4eb3a58080fdc0234aab"
+      },
+      {
+        "kind": "plan.review_requested",
+        "run_id": "44e2b9a0e7014bdb976858237572b35f",
+        "sender": "coordinator",
+        "parents": [
+          "8affa01779fd4eb3a58080fdc0234aab"
+        ],
+        "task_id": "b31a6edbeba7d403d00038d0ecbd725b",
+        "version": "4.0",
+        "recipient": "human",
+        "created_at": "2026-12-11T03:28:01.501137Z",
+        "message_id": "1c7db75362664736ad4514e530933e8e"
+      }
+    ]
+  },
+  "report": {
+    "messages": [
+      {
+        "kind": "plan.created",
+        "run_id": "44e2b9a0e7014bdb976858237572b35f",
+        "sender": "planner",
+        "parents": [],
+        "task_id": "b31a6edbeba7d403d00038d0ecbd725b",
+        "version": "4.0",
+        "recipient": "coordinator",
+        "created_at": "2026-12-11T03:28:01.500499Z",
+        "message_id": "8affa01779fd4eb3a58080fdc0234aab"
+      },
+      {
+        "kind": "plan.review_requested",
+        "run_id": "44e2b9a0e7014bdb976858237572b35f",
+        "sender": "coordinator",
+        "parents": [
+          "8affa01779fd4eb3a58080fdc0234aab"
+        ],
+        "task_id": "b31a6edbeba7d403d00038d0ecbd725b",
+        "version": "4.0",
+        "recipient": "human",
+        "created_at": "2026-12-11T03:28:01.501137Z",
+        "message_id": "1c7db75362664736ad4514e530933e8e"
+      },
+      {
+        "kind": "plan.approved",
+        "run_id": "aa37dd213e0f4c769203da524ba6a787",
+        "sender": "human",
+        "parents": [],
+        "task_id": "b31a6edbeba7d403d00038d0ecbd725b",
+        "version": "4.0",
+        "recipient": "coordinator",
+        "created_at": "2026-12-11T03:28:02.612164Z",
+        "message_id": "86e689866d054f81b0f864d783fcd724"
+      },
+      {
+        "kind": "search.assigned",
+        "run_id": "aa37dd213e0f4c769203da524ba6a787",
+        "sender": "coordinator",
+        "parents": [
+          "86e689866d054f81b0f864d783fcd724"
+        ],
+        "task_id": "b31a6edbeba7d403d00038d0ecbd725b",
+        "version": "4.0",
+        "recipient": "search",
+        "created_at": "2026-12-11T03:28:02.612705Z",
+        "message_id": "d791bbe42ee1401189c5350a328e521d"
+      },
+      {
+        "kind": "search.returned",
+        "run_id": "aa37dd213e0f4c769203da524ba6a787",
+        "sender": "search",
+        "parents": [
+          "d791bbe42ee1401189c5350a328e521d"
+        ],
+        "task_id": "b31a6edbeba7d403d00038d0ecbd725b",
+        "version": "4.0",
+        "recipient": "coordinator",
+        "created_at": "2026-12-11T03:28:02.616915Z",
+        "message_id": "c676d555881a4f72befac12cb85cf56d"
+      },
+      {
+        "kind": "search.assigned",
+        "run_id": "aa37dd213e0f4c769203da524ba6a787",
+        "sender": "coordinator",
+        "parents": [
+          "86e689866d054f81b0f864d783fcd724"
+        ],
+        "task_id": "b31a6edbeba7d403d00038d0ecbd725b",
+        "version": "4.0",
+        "recipient": "search",
+        "created_at": "2026-12-11T03:28:02.617253Z",
+        "message_id": "1bed27c88508449d9f9fc57e49384b42"
+      },
+      {
+        "kind": "search.returned",
+        "run_id": "aa37dd213e0f4c769203da524ba6a787",
+        "sender": "search",
+        "parents": [
+          "1bed27c88508449d9f9fc57e49384b42"
+        ],
+        "task_id": "b31a6edbeba7d403d00038d0ecbd725b",
+        "version": "4.0",
+        "recipient": "coordinator",
+        "created_at": "2026-12-11T03:28:02.618101Z",
+        "message_id": "77d88b045af2412ca8e0ae750476b620"
+      },
+      {
+        "kind": "search.assigned",
+        "run_id": "aa37dd213e0f4c769203da524ba6a787",
+        "sender": "coordinator",
+        "parents": [
+          "86e689866d054f81b0f864d783fcd724"
+        ],
+        "task_id": "b31a6edbeba7d403d00038d0ecbd725b",
+        "version": "4.0",
+        "recipient": "search",
+        "created_at": "2026-12-11T03:28:02.618358Z",
+        "message_id": "24f62a7b02e84da4b0f5f29de43b859d"
+      },
+      {
+        "kind": "search.returned",
+        "run_id": "aa37dd213e0f4c769203da524ba6a787",
+        "sender": "search",
+        "parents": [
+          "24f62a7b02e84da4b0f5f29de43b859d"
+        ],
+        "task_id": "b31a6edbeba7d403d00038d0ecbd725b",
+        "version": "4.0",
+        "recipient": "coordinator",
+        "created_at": "2026-12-11T03:28:02.619511Z",
+        "message_id": "360f5f242484425e8c197054d66585af"
+      },
+      {
+        "kind": "evidence.collected",
+        "run_id": "aa37dd213e0f4c769203da524ba6a787",
+        "sender": "coordinator",
+        "parents": [
+          "c676d555881a4f72befac12cb85cf56d",
+          "77d88b045af2412ca8e0ae750476b620",
+          "360f5f242484425e8c197054d66585af"
+        ],
+        "task_id": "b31a6edbeba7d403d00038d0ecbd725b",
+        "version": "4.0",
+        "recipient": "analyst",
+        "created_at": "2026-12-11T03:28:02.620444Z",
+        "message_id": "ccf32e7fdc214974aa2bf862cf391fc1"
+      },
+      {
+        "kind": "sources.shared",
+        "run_id": "aa37dd213e0f4c769203da524ba6a787",
+        "sender": "coordinator",
+        "parents": [
+          "ccf32e7fdc214974aa2bf862cf391fc1"
+        ],
+        "task_id": "b31a6edbeba7d403d00038d0ecbd725b",
+        "version": "4.0",
+        "recipient": "counter",
+        "created_at": "2026-12-11T03:28:02.639536Z",
+        "message_id": "44fc6838f2284944a9e3de8f014f0ee7"
+      },
+      {
+        "kind": "answers.prepared",
+        "run_id": "aa37dd213e0f4c769203da524ba6a787",
+        "sender": "analyst",
+        "parents": [
+          "ccf32e7fdc214974aa2bf862cf391fc1"
+        ],
+        "task_id": "b31a6edbeba7d403d00038d0ecbd725b",
+        "version": "4.0",
+        "recipient": "writer",
+        "created_at": "2026-12-11T03:28:05.777659Z",
+        "message_id": "1ee09d5bfacf43adbab0a2d96d84647c"
+      },
+      {
+        "kind": "checks.prepared",
+        "run_id": "aa37dd213e0f4c769203da524ba6a787",
+        "sender": "counter",
+        "parents": [
+          "44fc6838f2284944a9e3de8f014f0ee7"
+        ],
+        "task_id": "b31a6edbeba7d403d00038d0ecbd725b",
+        "version": "4.0",
+        "recipient": "writer",
+        "created_at": "2026-12-11T03:28:10.447151Z",
+        "message_id": "65913165bf38438eb3983d167cf74535"
+      },
+      {
+        "kind": "team.composed",
+        "run_id": "aa37dd213e0f4c769203da524ba6a787",
+        "sender": "writer",
+        "parents": [
+          "1ee09d5bfacf43adbab0a2d96d84647c",
+          "65913165bf38438eb3983d167cf74535"
+        ],
+        "task_id": "b31a6edbeba7d403d00038d0ecbd725b",
+        "version": "4.0",
+        "recipient": "renderer",
+        "created_at": "2026-12-11T03:28:45.542756Z",
+        "message_id": "97109398cc3c432f84923c2cb73b4afa"
+      }
+    ],
+    "result": "# 研究报告\n\n## 结论\n\n东区图书馆周日不能开放到22点；现有记录不支持将工作日延时试点推广到周末。\n\n[1](<http://127.0.0.1:8765/sources/C01-D2>) [3](<http://127.0.0.1:8765/sources/C01-D3>)\n\n## 分析\n\n东区图书馆周日不能开放到22点，因为现有通知明确指出试点仅适用于周一至周五，且未涉及周六和周日的开放安排。现有记录不支持将工作日延时试点推广到周末，原因在于：（1）四周内的客流记录仅覆盖工作日20:00至22:00，总计180人次，且未区分重复来访者，也无周末时段的入馆数据；（2）公告明确指出仅对列明日期和时段进行调整，未提及周末调整；（3）无任何政策、决策或记录显示曾有过或将试点推广至周末的意图或依据。因此，基于现有资料，无法支持将工作日延时开放试点推广至周末。\n\n[1](<http://127.0.0.1:8765/sources/C01-D2>) [3](<http://127.0.0.1:8765/sources/C01-D3>)\n\n## 适用条件\n\n本结论适用于本期试点阶段（周一至周五延时开放），依据的是现行通知与公告内容。由于未涉及周末的开放策略或数据，其适用性仅限于当前试点期间，且不构成对周末开放安排的推断或延伸。\n\n[1](<http://127.0.0.1:8765/sources/C01-D2>) [2](<http://127.0.0.1:8765/sources/C01-D1>)\n\n## 局限与资料缺口\n\n缺乏周末时段入馆需求的直接数据，且无政策或决策文件提及周末推广，因此无法确认推广的可行性或必要性。当前记录仅覆盖工作日的客流，且计数器未区分重复来访者，数据有效性受限，无法支撑周末推广的统计基础。\n\n[3](<http://127.0.0.1:8765/sources/C01-D3>)\n\n## 搜索状态说明\n\n本报告仅依据搜索结果片段生成，未读取网页全文。\n\n## 来源\n\n- [1] [东区馆延时试点通知](<http://127.0.0.1:8765/sources/C01-D2>)\n- [2] [东区馆常规开放公告](<http://127.0.0.1:8765/sources/C01-D1>)\n- [3] [试点客流记录](<http://127.0.0.1:8765/sources/C01-D3>)",
+    "mode": "research",
+    "plan": {
+      "goal": "判断东区图书馆是否在周日开放至22点，并评估现有记录是否支持将工作日延时开放试点推广至周末。",
+      "searches": [
+        {
+          "query": "东区图书馆 周日 20:00 工作日延时试点 公告",
+          "reason": "按用户指定的子问题检索一手资料"
+        },
+        {
+          "query": "东区图书馆 工作日 延时开放 试点 周末 推广 政策 决策 决议",
+          "reason": "查找是否有明确政策、决策或记录表明将工作日延时开放的试点措施推广至周末，以判断现有记录是否支持此类推广。该查询覆盖‘试点’与‘推广至周末’的关键条件，避免混淆其他情境。"
+        },
+        {
+          "query": "东区图书馆 开放时间 案例研究 例外 情况 周末 vs 工作日",
+          "reason": "识别是否存在其他例外情况或对比分析，如周末与工作日开放时间差异的特殊案例，用于判断现有记录是否隐含支持或反对推广的潜在依据。此项补充用于核查是否存在未被前两项涵盖的矛盾或边缘情形。"
+        }
+      ]
+    },
+    "search": {
+      "goal": "判断东区图书馆是否在周日开放至22点，并评估现有记录是否支持将工作日延时开放试点推广至周末。",
+      "tasks": [
+        {
+          "query": "东区图书馆 周日 20:00 工作日延时试点 公告",
+          "reason": "按用户指定的子问题检索一手资料",
+          "status": "success",
+          "source_urls": [
+            "http://127.0.0.1:8765/sources/C01-D2",
+            "http://127.0.0.1:8765/sources/C01-D1",
+            "http://127.0.0.1:8765/sources/C01-D3"
+          ],
+          "cache_status": "frozen",
+          "executed_queries": [
+            "东区图书馆 周日 20:00 工作日延时试点 公告"
+          ]
+        },
+        {
+          "query": "东区图书馆 工作日 延时开放 试点 周末 推广 政策 决策 决议",
+          "reason": "查找是否有明确政策、决策或记录表明将工作日延时开放的试点措施推广至周末，以判断现有记录是否支持此类推广。该查询覆盖‘试点’与‘推广至周末’的关键条件，避免混淆其他情境。",
+          "status": "success",
+          "source_urls": [
+            "http://127.0.0.1:8765/sources/C01-D1",
+            "http://127.0.0.1:8765/sources/C01-D2",
+            "http://127.0.0.1:8765/sources/C01-D3"
+          ],
+          "cache_status": "frozen",
+          "executed_queries": [
+            "东区图书馆 工作日 延时开放 试点 周末 推广 政策 决策 决议"
+          ]
+        },
+        {
+          "query": "东区图书馆 开放时间 案例研究 例外 情况 周末 vs 工作日",
+          "reason": "识别是否存在其他例外情况或对比分析，如周末与工作日开放时间差异的特殊案例，用于判断现有记录是否隐含支持或反对推广的潜在依据。此项补充用于核查是否存在未被前两项涵盖的矛盾或边缘情形。",
+          "status": "success",
+          "source_urls": [
+            "http://127.0.0.1:8765/sources/C01-D1",
+            "http://127.0.0.1:8765/sources/C01-D2",
+            "http://127.0.0.1:8765/sources/C01-D3"
+          ],
+          "cache_status": "frozen",
+          "executed_queries": [
+            "东区图书馆 开放时间 案例研究 例外 情况 周末 vs 工作日"
+          ]
+        }
+      ],
+      "status": "completed",
+      "sources": [
+        {
+          "url": "http://127.0.0.1:8765/sources/C01-D2",
+          "title": "东区馆延时试点通知",
+          "queries": [
+            "东区图书馆 周日 20:00 工作日延时试点 公告",
+            "东区图书馆 工作日 延时开放 试点 周末 推广 政策 决策 决议",
+            "东区图书馆 开放时间 案例研究 例外 情况 周末 vs 工作日"
+          ],
+          "snippets": [
+            "东区馆本期仅周一至周五延时到22:00。试点通知未改变周六和周日的安排。"
+          ]
+        },
+        {
+          "url": "http://127.0.0.1:8765/sources/C01-D1",
+          "title": "东区馆常规开放公告",
+          "queries": [
+            "东区图书馆 周日 20:00 工作日延时试点 公告",
+            "东区图书馆 工作日 延时开放 试点 周末 推广 政策 决策 决议",
+            "东区图书馆 开放时间 案例研究 例外 情况 周末 vs 工作日"
+          ],
+          "snippets": [
+            "东区图书馆常规开放时间为每天08:00至20:00。遇试点调整时，仅调整公告列明的日期和时段。"
+          ]
+        },
+        {
+          "url": "http://127.0.0.1:8765/sources/C01-D3",
+          "title": "试点客流记录",
+          "queries": [
+            "东区图书馆 周日 20:00 工作日延时试点 公告",
+            "东区图书馆 工作日 延时开放 试点 周末 推广 政策 决策 决议",
+            "东区图书馆 开放时间 案例研究 例外 情况 周末 vs 工作日"
+          ],
+          "snippets": [
+            "四周内，东区馆工作日20:00至22:00合计录得180入馆人次；计数器未区分重复来访者，也没有周末同一时段的需求数据。"
+          ]
+        }
+      ],
+      "team_evidence": {
+        "checks": {
+          "findings": [
+            {
+              "point": "现有记录是否支持将工作日延时试点推广到周末？",
+              "answer": "东区图书馆周日不能开放到22点。",
+              "evidence_ids": [
+                4
+              ]
+            },
+            {
+              "point": "现有记录能否支持把工作日延时试点推广到周末？",
+              "answer": "现有记录不支持将工作日延时试点推广到周末。",
+              "evidence_ids": [
+                3,
+                5
+              ]
+            }
+          ],
+          "rejected": 0,
+          "available": true,
+          "calculations": []
+        },
+        "answers": {
+          "findings": [
+            {
+              "point": "东区图书馆周日能否开放到22点？",
+              "answer": "否",
+              "evidence_ids": [
+                1,
+                4
+              ]
+            },
+            {
+              "point": "现有记录能否支持把工作日延时试点推广到周末？",
+              "answer": "否",
+              "evidence_ids": [
+                3,
+                6
+              ]
+            }
+          ],
+          "rejected": 0,
+          "available": true,
+          "calculations": []
+        },
+        "passages": [
+          {
+            "id": 1,
+            "quote": "东区馆本期仅周一至周五延时到22:00。",
+            "source_id": 1
+          },
+          {
+            "id": 2,
+            "quote": "东区图书馆常规开放时间为每天08:00至20:00。",
+            "source_id": 2
+          },
+          {
+            "id": 3,
+            "quote": "四周内，东区馆工作日20:00至22:00合计录得180入馆人次；",
+            "source_id": 3
+          },
+          {
+            "id": 4,
+            "quote": "试点通知未改变周六和周日的安排。",
+            "source_id": 1
+          },
+          {
+            "id": 5,
+            "quote": "遇试点调整时，仅调整公告列明的日期和时段。",
+            "source_id": 2
+          },
+          {
+            "id": 6,
+            "quote": "计数器未区分重复来访者，也没有周末同一时段的需求数据。",
+            "source_id": 3
+          }
+        ],
+        "composition": {
+          "retried": true,
+          "selected": "revision",
+          "initial_problems": [
+            "analysis 正文或证据句编号有误，须给出实际支持本节的有效编号。",
+            "applicability 正文或证据句编号有误，须给出实际支持本节的有效编号。",
+            "limitations 正文或证据句编号有误，须给出实际支持本节的有效编号。"
+          ],
+          "repaired_sections": []
+        }
+      }
+    }
+  },
+  "runs": [
+    {
+      "stage": "planner",
+      "status": "succeeded",
+      "started_at": "2026-12-11T03:27:51.520043Z",
+      "finished_at": "2026-12-11T03:28:01.500346Z"
+    },
+    {
+      "stage": "search",
+      "status": "succeeded",
+      "started_at": "2026-12-11T03:28:02.612476Z",
+      "finished_at": "2026-12-11T03:28:10.447214Z"
+    },
+    {
+      "stage": "writer",
+      "status": "succeeded",
+      "started_at": "2026-12-11T03:28:10.447305Z",
+      "finished_at": "2026-12-11T03:28:45.545623Z"
+    }
+  ],
+  "usage": {
+    "items": [
+      {
+        "attempt": 1,
+        "request_id": "df4448e622615767db1f9fada75a7f9d",
+        "usage": {
+          "model": "qwen3:4b-instruct-2507-q4_K_M",
+          "model_runs": 1,
+          "model_requests": 1,
+          "input_tokens": 239,
+          "output_tokens": 321,
+          "usage_complete": true,
+          "search_calls": 0,
+          "search_cache_hits": 0,
+          "search_cache_misses": 0,
+          "search_errors": 0
+        }
+      },
+      {
+        "attempt": 2,
+        "request_id": "df4448e622615767db1f9fada75a7f9d",
+        "usage": {
+          "model": "qwen3:4b-instruct-2507-q4_K_M",
+          "model_runs": 4,
+          "model_requests": 4,
+          "input_tokens": 3206,
+          "output_tokens": 1210,
+          "usage_complete": true,
+          "search_calls": 0,
+          "search_cache_hits": 0,
+          "search_cache_misses": 0,
+          "search_errors": 0
+        }
+      }
+    ]
+  },
+  "before_approval": {
+    "review": {
+      "status": "awaiting_review",
+      "version": 3,
+      "original": {
+        "goal": "判断东区图书馆是否在周日开放至22点，并评估现有记录是否支持将工作日延时开放试点推广至周末。",
+        "searches": [
+          {
+            "query": "东区图书馆 周日 开放时间 22点 官方公告",
+            "reason": "确认东区图书馆在周日是否实际开放至22点，这是回答原始问题中‘周日能否开放到22点’的核心事实依据。查询聚焦于官方发布的开放时间公告，确保信息来源权威且直接。"
+          },
+          {
+            "query": "东区图书馆 工作日 延时开放 试点 周末 推广 政策 决策 决议",
+            "reason": "查找是否有明确政策、决策或记录表明将工作日延时开放的试点措施推广至周末，以判断现有记录是否支持此类推广。该查询覆盖‘试点’与‘推广至周末’的关键条件，避免混淆其他情境。"
+          },
+          {
+            "query": "东区图书馆 开放时间 案例研究 例外 情况 周末 vs 工作日",
+            "reason": "识别是否存在其他例外情况或对比分析，如周末与工作日开放时间差异的特殊案例，用于判断现有记录是否隐含支持或反对推广的潜在依据。此项补充用于核查是否存在未被前两项涵盖的矛盾或边缘情形。"
+          }
+        ]
+      },
+      "messages": [
+        {
+          "kind": "plan.created",
+          "run_id": "44e2b9a0e7014bdb976858237572b35f",
+          "sender": "planner",
+          "parents": [],
+          "task_id": "b31a6edbeba7d403d00038d0ecbd725b",
+          "version": "4.0",
+          "recipient": "coordinator",
+          "created_at": "2026-12-11T03:28:01.500499Z",
+          "message_id": "8affa01779fd4eb3a58080fdc0234aab"
+        },
+        {
+          "kind": "plan.review_requested",
+          "run_id": "44e2b9a0e7014bdb976858237572b35f",
+          "sender": "coordinator",
+          "parents": [
+            "8affa01779fd4eb3a58080fdc0234aab"
+          ],
+          "task_id": "b31a6edbeba7d403d00038d0ecbd725b",
+          "version": "4.0",
+          "recipient": "human",
+          "created_at": "2026-12-11T03:28:01.501137Z",
+          "message_id": "1c7db75362664736ad4514e530933e8e"
+        }
+      ]
+    },
+    "attempts": [
+      {
+        "attempt": 1,
+        "status": "succeeded",
+        "started_at": "2026-12-11T03:27:51.471459Z",
+        "finished_at": "2026-12-11T03:28:01.516712Z",
+        "runs": [
+          {
+            "stage": "planner",
+            "status": "succeeded",
+            "started_at": "2026-12-11T03:27:51.520043Z",
+            "finished_at": "2026-12-11T03:28:01.500346Z"
+          }
+        ]
+      }
+    ],
+    "usage": {
+      "items": [
+        {
+          "attempt": 1,
+          "request_id": "df4448e622615767db1f9fada75a7f9d",
+          "usage": {
+            "model": "qwen3:4b-instruct-2507-q4_K_M",
+            "model_runs": 1,
+            "model_requests": 1,
+            "input_tokens": 239,
+            "output_tokens": 321,
+            "usage_complete": true,
+            "search_calls": 0,
+            "search_cache_hits": 0,
+            "search_cache_misses": 0,
+            "search_errors": 0
+          }
+        }
+      ]
+    }
+  },
+  "verification": {
+    "version": "4.0",
+    "executed_queries_verified": 3,
+    "sources_numbered": 3,
+    "separate_runs": true,
+    "independent_branch_parents_verified": true,
+    "original_passages_verified": 6,
+    "advisory_receipts": {
+      "answers": {
+        "available": true,
+        "findings": 2,
+        "sentence_references": 4,
+        "calculations_with_source_and_boundary": 0,
+        "rejected": 0
+      },
+      "checks": {
+        "available": true,
+        "findings": 2,
+        "sentence_references": 3,
+        "calculations_with_source_and_boundary": 0,
+        "rejected": 0
+      }
+    },
+    "rendered_source_links_verified": 7
+  }
+}

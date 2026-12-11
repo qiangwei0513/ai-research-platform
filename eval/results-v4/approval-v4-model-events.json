@@ -1,0 +1,37 @@
+[
+  {
+    "event": "model_finished",
+    "task_id": "b31a6edbeba7d403d00038d0ecbd725b",
+    "attempt": 1,
+    "stage": "Research Planner",
+    "duration_ms": 9917
+  },
+  {
+    "event": "model_finished",
+    "task_id": "b31a6edbeba7d403d00038d0ecbd725b",
+    "attempt": 2,
+    "stage": "Answer Analyst",
+    "duration_ms": 3137
+  },
+  {
+    "event": "model_finished",
+    "task_id": "b31a6edbeba7d403d00038d0ecbd725b",
+    "attempt": 2,
+    "stage": "Counterevidence Analyst",
+    "duration_ms": 4669
+  },
+  {
+    "event": "model_finished",
+    "task_id": "b31a6edbeba7d403d00038d0ecbd725b",
+    "attempt": 2,
+    "stage": "Report Composer",
+    "duration_ms": 22427
+  },
+  {
+    "event": "model_finished",
+    "task_id": "b31a6edbeba7d403d00038d0ecbd725b",
+    "attempt": 2,
+    "stage": "Report Composer",
+    "duration_ms": 12665
+  }
+]

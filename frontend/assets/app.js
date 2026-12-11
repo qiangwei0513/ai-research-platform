@@ -249,6 +249,39 @@ function renderTeamEvidence(team, sources) {
     parent.append(element("p", "editor-meta", prefix + "来源 " + row.id + " · " + title),
       element("blockquote", "evidence-quote team-quote", quote));
   }
+  // Compare only uniquely paired questions with traceable excerpts. A difference
+  // merits attention, never an automatic choice between two model answers.
+  const uniquePoints = memo => {
+    const byPoint = new Map();
+    if (memo?.available !== true || !Array.isArray(memo.findings)) return byPoint;
+    for (const f of memo.findings.slice(0, 8)) {
+      if (!text(f?.point) || !text(f.answer) || !Array.isArray(f.evidence_ids) ||
+          !f.evidence_ids.length || !f.evidence_ids.every(id => passages.get(id))) continue;
+      const key = f.point.normalize("NFKC").replace(/[?。\s]/gu, "");
+      if (key) byPoint.set(key, byPoint.has(key) ? null : f);
+    }
+    return byPoint;
+  };
+  const quantity = answer => {
+    const hits = [...answer.normalize("NFKC").matchAll(/([+-]?\d+(?:\.\d+)?)\s*(分钟|小时|公里|毫升|千克|千米|元|人|份|片|条|次|个|件|张|户|种|组|票|瓶|杯|天|日|米|升|%)/gu)];
+    return hits.length === 1 && Number.isFinite(Number(hits[0][1])) ? hits[0] : null;
+  };
+  const counter = uniquePoints(team.checks);
+  for (const [key, lead] of uniquePoints(team.answers)) {
+    const check = counter.get(key);
+    if (!lead || !check) continue;
+    const a = quantity(lead.answer), b = quantity(check.answer);
+    if (!a || !b || a[2] !== b[2] || Number(a[1]) === Number(b[1])) continue;
+    const warning = element("details", "editor-change team-discrepancy");
+    warning.append(element("summary", "", "数字待核对 · " + lead.point),
+      element("p", "editor-meta", "两份意见给出不同数字。请核对原文、统计口径与算式，两者都可能有误。"),
+      element("p", "", "答题意见　" + lead.answer), element("p", "", "反证意见　" + check.answer));
+    for (const id of new Set([...lead.evidence_ids, ...check.evidence_ids])) {
+      const p = passages.get(id);
+      appendQuote(warning, p.row, p.quote, `证据句 ${id} · `);
+    }
+    panel.append(warning);
+  }
   for (const [key, label] of [["answers", "答题意见"], ["checks", "反证意见"]]) {
     const memo = team[key], detail = element("details", "editor-change team-memo");
     detail.append(element("summary", "", label));
@@ -297,6 +330,29 @@ function renderTeamEvidence(team, sources) {
       for (const {row, quote} of bound) appendQuote(item, row, quote, "计算输入 · ");
       detail.append(item);
     }
+  }
+  const audit = team.composition;
+  if (audit && typeof audit.retried === "boolean" && ["first", "revision"].includes(audit.selected)
+      && Array.isArray(audit.initial_problems) && Array.isArray(audit.repaired_sections)) {
+    const section = element("details", "editor-change team-composition");
+    const outcome = audit.selected === "revision" ? "采用修订稿"
+      : audit.retried ? "已请求修订，保留初稿" : "未请求修订";
+    section.append(element("summary", "", "成稿检查 · " + outcome));
+    const problems = audit.initial_problems.filter(text);
+    if (problems.length) {
+      section.append(element("p", "editor-meta", "初稿检查提示，供对照成稿和来源复核"));
+      const list = element("ul");
+      for (const problem of problems.slice(0, 20)) list.append(element("li", "", problem));
+      section.append(list);
+    } else {
+      section.append(element("p", "", "初稿未触发格式、算式或遗漏来源提示。"));
+    }
+    const sections = {conclusion:"结论", analysis:"分析"};
+    const repaired = [...new Set(audit.repaired_sections)]
+      .filter(key => Object.hasOwn(sections, key)).map(key => sections[key]);
+    if (repaired.length) section.append(element("p", "", "以下章节采用了分析员带出处的答复：" + repaired.join("、") + "。"));
+    section.append(element("p", "editor-meta", "检查无法判定所有事实与引用是否相符，请以原文为准。"));
+    panel.append(section);
   }
   return panel;
 }
@@ -386,7 +442,21 @@ function showResult(data, duration = Date.now() - state.startedAt) {
   $("tab-trace").hidden = !messages.length && !hasEditor && !hasTeam;
   PlanReview.trace($("panel-trace"), messages);
   if (hasEditor) $("panel-trace").prepend(renderEditorReview(editor, sources));
-  if (hasTeam) $("panel-trace").prepend(renderTeamEvidence(team, sources));
+  if (hasTeam) {
+    const teamPanel = renderTeamEvidence(team, sources);
+    $("panel-trace").prepend(teamPanel);
+    const flags = teamPanel.querySelectorAll(".team-discrepancy");
+    if (flags.length) {
+      const link = element("button", "secondary-button team-check-link", `两份意见有 ${flags.length} 处数字不同，查看原文并复核`);
+      link.type = "button";
+      link.addEventListener("click", () => {
+        selectTab("trace");
+        flags[0].open = true;
+        flags[0].querySelector("summary").focus();
+      });
+      $("panel-report").prepend(link);
+    }
+  }
   if (hasSources && Array.isArray(data.search.evidence_review?.records) && !$("tab-trace").hidden) {
     const evidenceLink = element("button", "secondary-button", "查看本次分析采用的原文摘录");
     evidenceLink.type = "button";

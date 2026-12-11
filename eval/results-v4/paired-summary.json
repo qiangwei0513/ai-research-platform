@@ -1,0 +1,433 @@
+{
+  "case_count": 18,
+  "repeats": 1,
+  "rater_count": 2,
+  "attempts": 72,
+  "new_arm": "new_multi",
+  "arms": {
+    "new_multi": {
+      "attempts": 18,
+      "completed": 18,
+      "cases_for_coverage": 18,
+      "cases_with_complete_tokens": 18,
+      "coverage_pct": 72.68518518518519,
+      "attempts_with_complete_tokens": 18,
+      "attempts_with_unknown_tokens": 0
+    },
+    "single": {
+      "attempts": 18,
+      "completed": 18,
+      "cases_for_coverage": 18,
+      "cases_with_complete_tokens": 18,
+      "coverage_pct": 69.21296296296296,
+      "attempts_with_complete_tokens": 18,
+      "attempts_with_unknown_tokens": 0
+    },
+    "strong_single": {
+      "attempts": 18,
+      "completed": 18,
+      "cases_for_coverage": 18,
+      "cases_with_complete_tokens": 18,
+      "coverage_pct": 77.08333333333334,
+      "attempts_with_complete_tokens": 18,
+      "attempts_with_unknown_tokens": 0
+    },
+    "legacy_multi": {
+      "attempts": 18,
+      "completed": 16,
+      "cases_for_coverage": 18,
+      "cases_with_complete_tokens": 18,
+      "coverage_pct": 48.61111111111111,
+      "attempts_with_complete_tokens": 18,
+      "attempts_with_unknown_tokens": 0
+    }
+  },
+  "comparisons": {
+    "single": {
+      "case_count": 18,
+      "mean_delta_pp": 3.4722222222222214,
+      "wins": 7,
+      "ties": 6,
+      "losses": 5,
+      "descriptive_95_interval_pp": [
+        -8.796296296296298,
+        15.277777777777779
+      ],
+      "new_completed": 18,
+      "control_completed": 18,
+      "attempts_per_arm": 18
+    },
+    "strong_single": {
+      "case_count": 18,
+      "mean_delta_pp": -4.398148148148148,
+      "wins": 2,
+      "ties": 10,
+      "losses": 6,
+      "descriptive_95_interval_pp": [
+        -13.194444444444445,
+        4.861111111111112
+      ],
+      "new_completed": 18,
+      "control_completed": 18,
+      "attempts_per_arm": 18
+    },
+    "legacy_multi": {
+      "case_count": 18,
+      "mean_delta_pp": 24.074074074074073,
+      "wins": 10,
+      "ties": 5,
+      "losses": 3,
+      "descriptive_95_interval_pp": [
+        5.092592592592592,
+        42.59259259259259
+      ],
+      "new_completed": 18,
+      "control_completed": 16,
+      "attempts_per_arm": 18
+    }
+  },
+  "gate": {
+    "threshold_pp": 10,
+    "by_control": {
+      "single": {
+        "coverage_met": false,
+        "completion_met": true
+      },
+      "strong_single": {
+        "coverage_met": false,
+        "completion_met": true
+      }
+    },
+    "passed": false
+  },
+  "interval": {
+    "method": "paired stratified case bootstrap; percentile, linear interpolation",
+    "seed": 20261211,
+    "resamples": 10000,
+    "strata": "category",
+    "unit": "case",
+    "level": 0.95,
+    "limitation": "仅描述固定小题集内按题型重抽样的波动，不能外推到题集以外。"
+  },
+  "tie_tolerance_pp": 1.0000000000000001e-07,
+  "by_category": {
+    "cross_source": {
+      "case_count": 6,
+      "coverage_pct": {
+        "new_multi": 63.888888888888886,
+        "single": 48.61111111111111,
+        "strong_single": 75.0,
+        "legacy_multi": 58.333333333333336
+      },
+      "mean_delta_pp": {
+        "single": 15.277777777777777,
+        "strong_single": -11.111111111111112,
+        "legacy_multi": 5.5555555555555545
+      }
+    },
+    "insufficient_or_conflict": {
+      "case_count": 6,
+      "coverage_pct": {
+        "new_multi": 70.83333333333333,
+        "single": 64.58333333333333,
+        "strong_single": 89.58333333333333,
+        "legacy_multi": 29.166666666666668
+      },
+      "mean_delta_pp": {
+        "single": 6.25,
+        "strong_single": -18.75,
+        "legacy_multi": 41.666666666666664
+      }
+    },
+    "simple": {
+      "case_count": 6,
+      "coverage_pct": {
+        "new_multi": 83.33333333333333,
+        "single": 94.44444444444444,
+        "strong_single": 66.66666666666667,
+        "legacy_multi": 58.333333333333336
+      },
+      "mean_delta_pp": {
+        "single": -11.111111111111112,
+        "strong_single": 16.666666666666668,
+        "legacy_multi": 25.0
+      }
+    }
+  },
+  "per_case": [
+    {
+      "case_id": "L01",
+      "category": "simple",
+      "coverage_pct": {
+        "new_multi": 33.33333333333333,
+        "single": 100.0,
+        "strong_single": 33.33333333333333,
+        "legacy_multi": 100.0
+      },
+      "delta_pp": {
+        "single": -66.66666666666667,
+        "strong_single": 0.0,
+        "legacy_multi": -66.66666666666667
+      }
+    },
+    {
+      "case_id": "L02",
+      "category": "cross_source",
+      "coverage_pct": {
+        "new_multi": 66.66666666666666,
+        "single": 33.33333333333333,
+        "strong_single": 66.66666666666666,
+        "legacy_multi": 100.0
+      },
+      "delta_pp": {
+        "single": 33.33333333333333,
+        "strong_single": 0.0,
+        "legacy_multi": -33.333333333333336
+      }
+    },
+    {
+      "case_id": "L03",
+      "category": "insufficient_or_conflict",
+      "coverage_pct": {
+        "new_multi": 25.0,
+        "single": 0.0,
+        "strong_single": 75.0,
+        "legacy_multi": 25.0
+      },
+      "delta_pp": {
+        "single": 25.0,
+        "strong_single": -50.0,
+        "legacy_multi": 0.0
+      }
+    },
+    {
+      "case_id": "L04",
+      "category": "cross_source",
+      "coverage_pct": {
+        "new_multi": 100.0,
+        "single": 66.66666666666666,
+        "strong_single": 100.0,
+        "legacy_multi": 66.66666666666666
+      },
+      "delta_pp": {
+        "single": 33.333333333333336,
+        "strong_single": 0.0,
+        "legacy_multi": 33.333333333333336
+      }
+    },
+    {
+      "case_id": "L05",
+      "category": "simple",
+      "coverage_pct": {
+        "new_multi": 100.0,
+        "single": 100.0,
+        "strong_single": 100.0,
+        "legacy_multi": 0.0
+      },
+      "delta_pp": {
+        "single": 0.0,
+        "strong_single": 0.0,
+        "legacy_multi": 100.0
+      }
+    },
+    {
+      "case_id": "L06",
+      "category": "insufficient_or_conflict",
+      "coverage_pct": {
+        "new_multi": 50.0,
+        "single": 62.5,
+        "strong_single": 87.5,
+        "legacy_multi": 25.0
+      },
+      "delta_pp": {
+        "single": -12.5,
+        "strong_single": -37.5,
+        "legacy_multi": 25.0
+      }
+    },
+    {
+      "case_id": "L07",
+      "category": "simple",
+      "coverage_pct": {
+        "new_multi": 100.0,
+        "single": 66.66666666666666,
+        "strong_single": 66.66666666666666,
+        "legacy_multi": 33.33333333333333
+      },
+      "delta_pp": {
+        "single": 33.333333333333336,
+        "strong_single": 33.333333333333336,
+        "legacy_multi": 66.66666666666667
+      }
+    },
+    {
+      "case_id": "L08",
+      "category": "insufficient_or_conflict",
+      "coverage_pct": {
+        "new_multi": 75.0,
+        "single": 100.0,
+        "strong_single": 100.0,
+        "legacy_multi": 25.0
+      },
+      "delta_pp": {
+        "single": -25.0,
+        "strong_single": -25.0,
+        "legacy_multi": 50.0
+      }
+    },
+    {
+      "case_id": "L09",
+      "category": "cross_source",
+      "coverage_pct": {
+        "new_multi": 33.33333333333333,
+        "single": 16.666666666666664,
+        "strong_single": 33.33333333333333,
+        "legacy_multi": 33.33333333333333
+      },
+      "delta_pp": {
+        "single": 16.666666666666664,
+        "strong_single": 0.0,
+        "legacy_multi": 0.0
+      }
+    },
+    {
+      "case_id": "L10",
+      "category": "simple",
+      "coverage_pct": {
+        "new_multi": 100.0,
+        "single": 100.0,
+        "strong_single": 33.33333333333333,
+        "legacy_multi": 50.0
+      },
+      "delta_pp": {
+        "single": 0.0,
+        "strong_single": 66.66666666666667,
+        "legacy_multi": 50.0
+      }
+    },
+    {
+      "case_id": "L11",
+      "category": "cross_source",
+      "coverage_pct": {
+        "new_multi": 75.0,
+        "single": 75.0,
+        "strong_single": 100.0,
+        "legacy_multi": 50.0
+      },
+      "delta_pp": {
+        "single": 0.0,
+        "strong_single": -25.0,
+        "legacy_multi": 25.0
+      }
+    },
+    {
+      "case_id": "L12",
+      "category": "insufficient_or_conflict",
+      "coverage_pct": {
+        "new_multi": 100.0,
+        "single": 50.0,
+        "strong_single": 100.0,
+        "legacy_multi": 25.0
+      },
+      "delta_pp": {
+        "single": 50.0,
+        "strong_single": 0.0,
+        "legacy_multi": 75.0
+      }
+    },
+    {
+      "case_id": "L13",
+      "category": "cross_source",
+      "coverage_pct": {
+        "new_multi": 75.0,
+        "single": 100.0,
+        "strong_single": 100.0,
+        "legacy_multi": 50.0
+      },
+      "delta_pp": {
+        "single": -25.0,
+        "strong_single": -25.0,
+        "legacy_multi": 25.0
+      }
+    },
+    {
+      "case_id": "L14",
+      "category": "insufficient_or_conflict",
+      "coverage_pct": {
+        "new_multi": 75.0,
+        "single": 75.0,
+        "strong_single": 75.0,
+        "legacy_multi": 75.0
+      },
+      "delta_pp": {
+        "single": 0.0,
+        "strong_single": 0.0,
+        "legacy_multi": 0.0
+      }
+    },
+    {
+      "case_id": "L15",
+      "category": "simple",
+      "coverage_pct": {
+        "new_multi": 66.66666666666666,
+        "single": 100.0,
+        "strong_single": 66.66666666666666,
+        "legacy_multi": 66.66666666666666
+      },
+      "delta_pp": {
+        "single": -33.333333333333336,
+        "strong_single": 0.0,
+        "legacy_multi": 0.0
+      }
+    },
+    {
+      "case_id": "L16",
+      "category": "insufficient_or_conflict",
+      "coverage_pct": {
+        "new_multi": 100.0,
+        "single": 100.0,
+        "strong_single": 100.0,
+        "legacy_multi": 0.0
+      },
+      "delta_pp": {
+        "single": 0.0,
+        "strong_single": 0.0,
+        "legacy_multi": 100.0
+      }
+    },
+    {
+      "case_id": "L17",
+      "category": "simple",
+      "coverage_pct": {
+        "new_multi": 100.0,
+        "single": 100.0,
+        "strong_single": 100.0,
+        "legacy_multi": 100.0
+      },
+      "delta_pp": {
+        "single": 0.0,
+        "strong_single": 0.0,
+        "legacy_multi": 0.0
+      }
+    },
+    {
+      "case_id": "L18",
+      "category": "cross_source",
+      "coverage_pct": {
+        "new_multi": 33.33333333333333,
+        "single": 0.0,
+        "strong_single": 50.0,
+        "legacy_multi": 50.0
+      },
+      "delta_pp": {
+        "single": 33.33333333333333,
+        "strong_single": -16.666666666666668,
+        "legacy_multi": -16.666666666666668
+      }
+    }
+  ],
+  "inputs": {
+    "scores_sha256": "2cb5b340e431240abed25a43c695427a6e5a151af62c90d25aaaf9cbad033104",
+    "cases_sha256": "49dcf45261c5b0c6c4041f12d090f0bc9635b17ed20ddc9e98caedf278c13936"
+  }
+}

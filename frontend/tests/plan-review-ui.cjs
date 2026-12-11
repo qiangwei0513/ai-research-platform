@@ -105,6 +105,7 @@ async function main() {
       {url:"https://example.test/south",title:"南区记录",snippets:["南区登记 5 户。"]},
     ];
     const teamNotes={
+      composition:{retried:true,selected:"revision",initial_problems:["核对意见 <script>alert(1)</script>"],repaired_sections:["analysis"]},
       passages:[{id:17,source_id:1,quote:"北区登记 8 户。"},{id:26,source_id:2,quote:"南区登记 5 户。"},
         {id:3,source_id:2,quote:"实际未出现的句子"},{id:4,source_id:1,quote:"北区登记 8 户。"},{id:4,source_id:2,quote:"南区登记 5 户。"}],
       answers:{available:true,rejected:1,findings:[{point:"两个区各登记了多少户？",answer:"<img src=x onerror=alert(1)>北区 8 户，南区 5 户。",evidence_ids:[17,26,3,4]}],calculations:[]},
@@ -133,9 +134,28 @@ async function main() {
     await calculation.getByText("仅当登记口径相同且两区不重叠时适用。").waitFor();
     assert.deepEqual(await calculation.locator(".team-quote").allTextContents(),["北区登记 8 户。","南区登记 5 户。"]);
     assert.equal(await memos.nth(1).getByText("不应展示的计算").count(),0);
-    await showTeam({...teamNotes,checks:{available:false,rejected:0,findings:[],calculations:[]}});
+    const composition=teamPanel.locator("details.team-composition");
+    await composition.getByText("成稿检查 · 采用修订稿").click();
+    assert.equal(await composition.locator("script").count(),0);
+    assert.match(await composition.innerText(), /核对意见 <script>/);
+    assert.match(await composition.innerText(), /分析员带出处的答复：分析/);
+    await showTeam({...teamNotes,composition:{...teamNotes.composition,selected:"first"},checks:{available:false,rejected:0,findings:[],calculations:[]}});
     await page.locator("#tab-trace").click();await memos.nth(1).locator("summary").click();
     await memos.nth(1).getByText("本次未取得该角色的意见。").waitFor();
+    await composition.getByText("成稿检查 · 已请求修订，保留初稿").waitFor();
+    const pending = (point, answer, id) => ({available:true,findings:[{point,answer,evidence_ids:[id]}],calculations:[]});
+    const two = {passages:teamNotes.passages,answers:pending("总登记数？","共8户。",17),checks:pending("总登记数","共5户。",26)};
+    await showTeam(two);
+    const jump = page.locator("#panel-report .team-check-link");
+    await jump.click();
+    const warning = teamPanel.locator(".team-discrepancy");
+    assert.equal(await warning.locator(".team-quote").count(),2);
+    assert.match(await warning.innerText(), /两者都可能有误/);
+    assert.equal(await warning.evaluate(el=>el.open),true);
+    for (const nonmatch of [pending("总登记数","共8户。",26),pending("总登记数","共5人。",26),
+      pending("总登记数","共5户。",3),pending("其他问题","共5户。",26)]) {
+      await showTeam({...two,checks:nonmatch}); assert.equal(await jump.count(),0);
+    }
     await page.evaluate(({sources,message})=>showResult({result:"旧版历史",search:{sources},messages:[message]}),{sources,message});
     await page.locator("#tab-sources").click(); assert.equal(await sourcePanel.locator(".evidence-review").count(),0);
     await page.locator("#tab-trace").click(); assert.equal(await page.getByRole("button",{name:"查看本次分析采用的原文摘录"}).count(),0);

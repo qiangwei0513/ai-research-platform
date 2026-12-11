@@ -1,0 +1,2262 @@
+{
+  "legacy": [
+    {
+      "case_id": "L09",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 6284
+        },
+        {
+          "event": "model_finished",
+          "stage": "Evidence Analyst",
+          "duration_ms": 7651
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Writer",
+          "duration_ms": 9832
+        },
+        {
+          "event": "model_finished",
+          "stage": "Factual Editor",
+          "duration_ms": 6624
+        }
+      ]
+    },
+    {
+      "case_id": "L09",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 4427
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 9526
+        }
+      ]
+    },
+    {
+      "case_id": "L06",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 3411
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 8886
+        }
+      ]
+    },
+    {
+      "case_id": "L06",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 6567
+        },
+        {
+          "event": "model_finished",
+          "stage": "Evidence Analyst",
+          "duration_ms": 9446
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Writer",
+          "duration_ms": 8859
+        },
+        {
+          "event": "model_finished",
+          "stage": "Factual Editor",
+          "duration_ms": 13713
+        }
+      ]
+    },
+    {
+      "case_id": "L01",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 3566
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 8830
+        }
+      ]
+    },
+    {
+      "case_id": "L01",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 5237
+        },
+        {
+          "event": "model_finished",
+          "stage": "Evidence Analyst",
+          "duration_ms": 6082
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Writer",
+          "duration_ms": 9062
+        },
+        {
+          "event": "model_finished",
+          "stage": "Factual Editor",
+          "duration_ms": 2357
+        }
+      ]
+    },
+    {
+      "case_id": "L10",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 6998
+        },
+        {
+          "event": "model_finished",
+          "stage": "Evidence Analyst",
+          "duration_ms": 6293
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Writer",
+          "duration_ms": 7741
+        },
+        {
+          "event": "model_finished",
+          "stage": "Factual Editor",
+          "duration_ms": 4726
+        }
+      ]
+    },
+    {
+      "case_id": "L10",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 3705
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 7835
+        }
+      ]
+    },
+    {
+      "case_id": "L02",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 5242
+        },
+        {
+          "event": "model_finished",
+          "stage": "Evidence Analyst",
+          "duration_ms": 6531
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Writer",
+          "duration_ms": 12550
+        },
+        {
+          "event": "model_finished",
+          "stage": "Factual Editor",
+          "duration_ms": 8775
+        }
+      ]
+    },
+    {
+      "case_id": "L02",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 3670
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 8011
+        }
+      ]
+    },
+    {
+      "case_id": "L14",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 3372
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 8859
+        }
+      ]
+    },
+    {
+      "case_id": "L14",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 5928
+        },
+        {
+          "event": "model_finished",
+          "stage": "Evidence Analyst",
+          "duration_ms": 8421
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Writer",
+          "duration_ms": 9233
+        },
+        {
+          "event": "model_finished",
+          "stage": "Factual Editor",
+          "duration_ms": 6585
+        }
+      ]
+    },
+    {
+      "case_id": "L08",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 3656
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 9676
+        }
+      ]
+    },
+    {
+      "case_id": "L08",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 6385
+        },
+        {
+          "event": "model_finished",
+          "stage": "Evidence Analyst",
+          "duration_ms": 7592
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Writer",
+          "duration_ms": 7888
+        },
+        {
+          "event": "model_finished",
+          "stage": "Factual Editor",
+          "duration_ms": 6065
+        }
+      ]
+    },
+    {
+      "case_id": "L18",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 3696
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 12014
+        }
+      ]
+    },
+    {
+      "case_id": "L18",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 7257
+        },
+        {
+          "event": "model_finished",
+          "stage": "Evidence Analyst",
+          "duration_ms": 7490
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Writer",
+          "duration_ms": 8740
+        },
+        {
+          "event": "model_finished",
+          "stage": "Factual Editor",
+          "duration_ms": 16858
+        }
+      ]
+    },
+    {
+      "case_id": "L03",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 3843
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 9794
+        }
+      ]
+    },
+    {
+      "case_id": "L03",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 6718
+        },
+        {
+          "event": "model_finished",
+          "stage": "Evidence Analyst",
+          "duration_ms": 8265
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Writer",
+          "duration_ms": 9250
+        },
+        {
+          "event": "model_finished",
+          "stage": "Factual Editor",
+          "duration_ms": 2264
+        }
+      ]
+    },
+    {
+      "case_id": "L13",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 5610
+        },
+        {
+          "event": "model_finished",
+          "stage": "Evidence Analyst",
+          "duration_ms": 10637
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Writer",
+          "duration_ms": 9312
+        },
+        {
+          "event": "model_finished",
+          "stage": "Factual Editor",
+          "duration_ms": 17629
+        }
+      ]
+    },
+    {
+      "case_id": "L13",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 3665
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 9364
+        }
+      ]
+    },
+    {
+      "case_id": "L11",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 3531
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 8956
+        }
+      ]
+    },
+    {
+      "case_id": "L11",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 4331
+        },
+        {
+          "event": "model_finished",
+          "stage": "Evidence Analyst",
+          "duration_ms": 7501
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Writer",
+          "duration_ms": 7762
+        },
+        {
+          "event": "model_finished",
+          "stage": "Factual Editor",
+          "duration_ms": 7987
+        }
+      ]
+    },
+    {
+      "case_id": "L07",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 3301
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 9162
+        }
+      ]
+    },
+    {
+      "case_id": "L07",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 4500
+        },
+        {
+          "event": "model_finished",
+          "stage": "Evidence Analyst",
+          "duration_ms": 5387
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Writer",
+          "duration_ms": 5626
+        },
+        {
+          "event": "model_finished",
+          "stage": "Factual Editor",
+          "duration_ms": 4681
+        }
+      ]
+    },
+    {
+      "case_id": "L12",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 3070
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 8825
+        }
+      ]
+    },
+    {
+      "case_id": "L12",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 4945
+        },
+        {
+          "event": "model_finished",
+          "stage": "Evidence Analyst",
+          "duration_ms": 7278
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Writer",
+          "duration_ms": 8552
+        },
+        {
+          "event": "model_finished",
+          "stage": "Factual Editor",
+          "duration_ms": 5549
+        }
+      ]
+    },
+    {
+      "case_id": "L15",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 5056
+        },
+        {
+          "event": "model_finished",
+          "stage": "Evidence Analyst",
+          "duration_ms": 5411
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Writer",
+          "duration_ms": 6709
+        },
+        {
+          "event": "model_finished",
+          "stage": "Factual Editor",
+          "duration_ms": 1797
+        }
+      ]
+    },
+    {
+      "case_id": "L15",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 3162
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 6708
+        }
+      ]
+    },
+    {
+      "case_id": "L17",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 4382
+        },
+        {
+          "event": "model_finished",
+          "stage": "Evidence Analyst",
+          "duration_ms": 4357
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Writer",
+          "duration_ms": 6601
+        },
+        {
+          "event": "model_finished",
+          "stage": "Factual Editor",
+          "duration_ms": 2071
+        }
+      ]
+    },
+    {
+      "case_id": "L17",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 2652
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 9046
+        }
+      ]
+    },
+    {
+      "case_id": "L04",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 6547
+        },
+        {
+          "event": "model_finished",
+          "stage": "Evidence Analyst",
+          "duration_ms": 6162
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Writer",
+          "duration_ms": 6716
+        },
+        {
+          "event": "model_finished",
+          "stage": "Factual Editor",
+          "duration_ms": 10320
+        }
+      ]
+    },
+    {
+      "case_id": "L04",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 3223
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 8060
+        }
+      ]
+    },
+    {
+      "case_id": "L05",
+      "arm": "multi",
+      "status": "failed",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 2346
+        },
+        {
+          "event": "stage",
+          "stage": "planner",
+          "detail": "reason=ValueError",
+          "duration_ms": 2346
+        },
+        {
+          "event": "stage",
+          "stage": "workflow",
+          "detail": "reason=stage_failed",
+          "duration_ms": 2348
+        }
+      ]
+    },
+    {
+      "case_id": "L05",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 2810
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 6597
+        }
+      ]
+    },
+    {
+      "case_id": "L16",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 7306
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 11337
+        }
+      ]
+    },
+    {
+      "case_id": "L16",
+      "arm": "multi",
+      "status": "failed",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 6123
+        },
+        {
+          "event": "stage",
+          "stage": "planner",
+          "detail": "reason=ValueError",
+          "duration_ms": 6124
+        },
+        {
+          "event": "stage",
+          "stage": "workflow",
+          "detail": "reason=stage_failed",
+          "duration_ms": 6124
+        }
+      ]
+    }
+  ],
+  "team": [
+    {
+      "case_id": "L09",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 4736
+        },
+        {
+          "event": "model_finished",
+          "stage": "Answer Analyst",
+          "duration_ms": 13869
+        },
+        {
+          "event": "model_finished",
+          "stage": "Counterevidence Analyst",
+          "duration_ms": 9756
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 11402
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 10937
+        }
+      ],
+      "advice": {
+        "answers": {
+          "available": true,
+          "findings": 6,
+          "rejected": 0,
+          "calculations": 0
+        },
+        "checks": {
+          "available": true,
+          "findings": 5,
+          "rejected": 0,
+          "calculations": 0
+        }
+      },
+      "review": {
+        "retried": true,
+        "selected": "first",
+        "initial_alert_count": 1,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L09",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 14005
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 12997
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 14847
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 7311
+        }
+      ],
+      "review": {
+        "retried": true,
+        "selected": "first",
+        "initial_alert_count": 1,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L06",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 11585
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 11296
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 25811
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 6711
+        }
+      ],
+      "review": {
+        "retried": true,
+        "selected": "first",
+        "initial_alert_count": 1,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L06",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 3428
+        },
+        {
+          "event": "model_finished",
+          "stage": "Answer Analyst",
+          "duration_ms": 7154
+        },
+        {
+          "event": "model_finished",
+          "stage": "Counterevidence Analyst",
+          "duration_ms": 5591
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 10011
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 8529
+        }
+      ],
+      "advice": {
+        "answers": {
+          "available": true,
+          "findings": 4,
+          "rejected": 0,
+          "calculations": 0
+        },
+        "checks": {
+          "available": true,
+          "findings": 4,
+          "rejected": 0,
+          "calculations": 0
+        }
+      },
+      "review": {
+        "retried": true,
+        "selected": "first",
+        "initial_alert_count": 1,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L01",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 5911
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 6658
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 8989
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 5116
+        }
+      ],
+      "review": {
+        "retried": true,
+        "selected": "first",
+        "initial_alert_count": 1,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L01",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 4565
+        },
+        {
+          "event": "model_finished",
+          "stage": "Answer Analyst",
+          "duration_ms": 5280
+        },
+        {
+          "event": "model_finished",
+          "stage": "Counterevidence Analyst",
+          "duration_ms": 5532
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 7366
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 6331
+        }
+      ],
+      "advice": {
+        "answers": {
+          "available": true,
+          "findings": 3,
+          "rejected": 0,
+          "calculations": 0
+        },
+        "checks": {
+          "available": true,
+          "findings": 3,
+          "rejected": 0,
+          "calculations": 0
+        }
+      },
+      "review": {
+        "retried": true,
+        "selected": "first",
+        "initial_alert_count": 1,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L10",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 5924
+        },
+        {
+          "event": "model_finished",
+          "stage": "Answer Analyst",
+          "duration_ms": 5041
+        },
+        {
+          "event": "model_finished",
+          "stage": "Counterevidence Analyst",
+          "duration_ms": 4428
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 8367
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 6262
+        }
+      ],
+      "advice": {
+        "answers": {
+          "available": true,
+          "findings": 3,
+          "rejected": 0,
+          "calculations": 0
+        },
+        "checks": {
+          "available": true,
+          "findings": 3,
+          "rejected": 0,
+          "calculations": 0
+        }
+      },
+      "review": {
+        "retried": true,
+        "selected": "first",
+        "initial_alert_count": 1,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L10",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 7428
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 7669
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 10988
+        }
+      ],
+      "review": {
+        "retried": false,
+        "selected": "first",
+        "initial_alert_count": 0,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L02",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 3981
+        },
+        {
+          "event": "model_finished",
+          "stage": "Answer Analyst",
+          "duration_ms": 4893
+        },
+        {
+          "event": "model_finished",
+          "stage": "Counterevidence Analyst",
+          "duration_ms": 5260
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 8548
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 6976
+        }
+      ],
+      "advice": {
+        "answers": {
+          "available": true,
+          "findings": 3,
+          "rejected": 0,
+          "calculations": 0
+        },
+        "checks": {
+          "available": true,
+          "findings": 3,
+          "rejected": 0,
+          "calculations": 0
+        }
+      },
+      "review": {
+        "retried": true,
+        "selected": "first",
+        "initial_alert_count": 1,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L02",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 5455
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 7032
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 11977
+        }
+      ],
+      "review": {
+        "retried": false,
+        "selected": "first",
+        "initial_alert_count": 0,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L14",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 11284
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 9849
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 12662
+        }
+      ],
+      "review": {
+        "retried": false,
+        "selected": "first",
+        "initial_alert_count": 0,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L14",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 5518
+        },
+        {
+          "event": "structured_output_recovery",
+          "stage": "planner",
+          "error_type": "ValueError"
+        },
+        {
+          "event": "model_finished",
+          "stage": "Answer Analyst",
+          "duration_ms": 9910
+        },
+        {
+          "event": "model_finished",
+          "stage": "Counterevidence Analyst",
+          "duration_ms": 6276
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 8779
+        }
+      ],
+      "advice": {
+        "answers": {
+          "available": true,
+          "findings": 6,
+          "rejected": 0,
+          "calculations": 0
+        },
+        "checks": {
+          "available": true,
+          "findings": 4,
+          "rejected": 0,
+          "calculations": 0
+        }
+      },
+      "review": {
+        "retried": false,
+        "selected": "first",
+        "initial_alert_count": 0,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L08",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 3995
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 9799
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 12643
+        }
+      ],
+      "review": {
+        "retried": false,
+        "selected": "first",
+        "initial_alert_count": 0,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L08",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 3295
+        },
+        {
+          "event": "model_finished",
+          "stage": "Answer Analyst",
+          "duration_ms": 7157
+        },
+        {
+          "event": "model_finished",
+          "stage": "Counterevidence Analyst",
+          "duration_ms": 6445
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 9539
+        }
+      ],
+      "advice": {
+        "answers": {
+          "available": true,
+          "findings": 5,
+          "rejected": 0,
+          "calculations": 0
+        },
+        "checks": {
+          "available": true,
+          "findings": 4,
+          "rejected": 0,
+          "calculations": 0
+        }
+      },
+      "review": {
+        "retried": false,
+        "selected": "first",
+        "initial_alert_count": 0,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L18",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 12479
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 12314
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 17794
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 8962
+        }
+      ],
+      "review": {
+        "retried": true,
+        "selected": "first",
+        "initial_alert_count": 1,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L18",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 4576
+        },
+        {
+          "event": "model_finished",
+          "stage": "Answer Analyst",
+          "duration_ms": 5493
+        },
+        {
+          "event": "model_finished",
+          "stage": "Counterevidence Analyst",
+          "duration_ms": 5868
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 11922
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 12135
+        }
+      ],
+      "advice": {
+        "answers": {
+          "available": true,
+          "findings": 3,
+          "rejected": 0,
+          "calculations": 0
+        },
+        "checks": {
+          "available": true,
+          "findings": 3,
+          "rejected": 0,
+          "calculations": 0
+        }
+      },
+      "review": {
+        "retried": true,
+        "selected": "first",
+        "initial_alert_count": 1,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L03",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 11695
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 13506
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 15534
+        }
+      ],
+      "review": {
+        "retried": false,
+        "selected": "first",
+        "initial_alert_count": 0,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L03",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 5202
+        },
+        {
+          "event": "model_finished",
+          "stage": "Answer Analyst",
+          "duration_ms": 6593
+        },
+        {
+          "event": "model_finished",
+          "stage": "Counterevidence Analyst",
+          "duration_ms": 6137
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 9009
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 8445
+        }
+      ],
+      "advice": {
+        "answers": {
+          "available": true,
+          "findings": 3,
+          "rejected": 0,
+          "calculations": 0
+        },
+        "checks": {
+          "available": true,
+          "findings": 3,
+          "rejected": 0,
+          "calculations": 0
+        }
+      },
+      "review": {
+        "retried": true,
+        "selected": "first",
+        "initial_alert_count": 1,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L13",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 5170
+        },
+        {
+          "event": "model_finished",
+          "stage": "Answer Analyst",
+          "duration_ms": 5170
+        },
+        {
+          "event": "model_finished",
+          "stage": "Counterevidence Analyst",
+          "duration_ms": 5548
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 9534
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 7969
+        }
+      ],
+      "advice": {
+        "answers": {
+          "available": true,
+          "findings": 3,
+          "rejected": 0,
+          "calculations": 0
+        },
+        "checks": {
+          "available": true,
+          "findings": 3,
+          "rejected": 0,
+          "calculations": 0
+        }
+      },
+      "review": {
+        "retried": true,
+        "selected": "first",
+        "initial_alert_count": 1,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L13",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 13089
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 13885
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 21733
+        }
+      ],
+      "review": {
+        "retried": false,
+        "selected": "first",
+        "initial_alert_count": 0,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L11",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 12788
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 11350
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 13866
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 7207
+        }
+      ],
+      "review": {
+        "retried": true,
+        "selected": "first",
+        "initial_alert_count": 1,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L11",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 4416
+        },
+        {
+          "event": "model_finished",
+          "stage": "Answer Analyst",
+          "duration_ms": 5993
+        },
+        {
+          "event": "model_finished",
+          "stage": "Counterevidence Analyst",
+          "duration_ms": 5235
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 11259
+        }
+      ],
+      "advice": {
+        "answers": {
+          "available": true,
+          "findings": 5,
+          "rejected": 0,
+          "calculations": 0
+        },
+        "checks": {
+          "available": true,
+          "findings": 4,
+          "rejected": 0,
+          "calculations": 0
+        }
+      },
+      "review": {
+        "retried": false,
+        "selected": "first",
+        "initial_alert_count": 0,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L07",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 4266
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 6548
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 11195
+        }
+      ],
+      "review": {
+        "retried": false,
+        "selected": "first",
+        "initial_alert_count": 0,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L07",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 3981
+        },
+        {
+          "event": "model_finished",
+          "stage": "Answer Analyst",
+          "duration_ms": 4631
+        },
+        {
+          "event": "model_finished",
+          "stage": "Counterevidence Analyst",
+          "duration_ms": 4597
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 8725
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 7280
+        }
+      ],
+      "advice": {
+        "answers": {
+          "available": true,
+          "findings": 3,
+          "rejected": 0,
+          "calculations": 0
+        },
+        "checks": {
+          "available": true,
+          "findings": 3,
+          "rejected": 0,
+          "calculations": 0
+        }
+      },
+      "review": {
+        "retried": true,
+        "selected": "first",
+        "initial_alert_count": 1,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L12",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 11451
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 9869
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 13779
+        }
+      ],
+      "review": {
+        "retried": false,
+        "selected": "first",
+        "initial_alert_count": 0,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L12",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 4950
+        },
+        {
+          "event": "model_finished",
+          "stage": "Answer Analyst",
+          "duration_ms": 9218
+        },
+        {
+          "event": "model_finished",
+          "stage": "Counterevidence Analyst",
+          "duration_ms": 6159
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 7530
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 6526
+        }
+      ],
+      "advice": {
+        "answers": {
+          "available": true,
+          "findings": 6,
+          "rejected": 0,
+          "calculations": 0
+        },
+        "checks": {
+          "available": true,
+          "findings": 4,
+          "rejected": 0,
+          "calculations": 0
+        }
+      },
+      "review": {
+        "retried": true,
+        "selected": "revision",
+        "initial_alert_count": 3,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L15",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 4171
+        },
+        {
+          "event": "model_finished",
+          "stage": "Answer Analyst",
+          "duration_ms": 4150
+        },
+        {
+          "event": "model_finished",
+          "stage": "Counterevidence Analyst",
+          "duration_ms": 3773
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 8096
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 6810
+        }
+      ],
+      "advice": {
+        "answers": {
+          "available": true,
+          "findings": 3,
+          "rejected": 0,
+          "calculations": 0
+        },
+        "checks": {
+          "available": true,
+          "findings": 3,
+          "rejected": 0,
+          "calculations": 0
+        }
+      },
+      "review": {
+        "retried": true,
+        "selected": "first",
+        "initial_alert_count": 1,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L15",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 5715
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 6449
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 10167
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 6957
+        }
+      ],
+      "review": {
+        "retried": true,
+        "selected": "first",
+        "initial_alert_count": 1,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L17",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 4530
+        },
+        {
+          "event": "model_finished",
+          "stage": "Answer Analyst",
+          "duration_ms": 3841
+        },
+        {
+          "event": "model_finished",
+          "stage": "Counterevidence Analyst",
+          "duration_ms": 5637
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 9805
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 7667
+        }
+      ],
+      "advice": {
+        "answers": {
+          "available": true,
+          "findings": 3,
+          "rejected": 0,
+          "calculations": 0
+        },
+        "checks": {
+          "available": true,
+          "findings": 4,
+          "rejected": 0,
+          "calculations": 0
+        }
+      },
+      "review": {
+        "retried": true,
+        "selected": "first",
+        "initial_alert_count": 1,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L17",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 5104
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 6323
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 10338
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 7370
+        }
+      ],
+      "review": {
+        "retried": true,
+        "selected": "first",
+        "initial_alert_count": 1,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L04",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 5763
+        },
+        {
+          "event": "model_finished",
+          "stage": "Answer Analyst",
+          "duration_ms": 5273
+        },
+        {
+          "event": "model_finished",
+          "stage": "Counterevidence Analyst",
+          "duration_ms": 6463
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 10398
+        }
+      ],
+      "advice": {
+        "answers": {
+          "available": true,
+          "findings": 3,
+          "rejected": 0,
+          "calculations": 0
+        },
+        "checks": {
+          "available": true,
+          "findings": 4,
+          "rejected": 0,
+          "calculations": 0
+        }
+      },
+      "review": {
+        "retried": false,
+        "selected": "first",
+        "initial_alert_count": 0,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L04",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 3084
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 7417
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 13064
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 10729
+        }
+      ],
+      "review": {
+        "retried": true,
+        "selected": "first",
+        "initial_alert_count": 1,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L05",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 4803
+        },
+        {
+          "event": "model_finished",
+          "stage": "Answer Analyst",
+          "duration_ms": 5701
+        },
+        {
+          "event": "model_finished",
+          "stage": "Counterevidence Analyst",
+          "duration_ms": 7329
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 9087
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 7313
+        }
+      ],
+      "advice": {
+        "answers": {
+          "available": true,
+          "findings": 4,
+          "rejected": 0,
+          "calculations": 0
+        },
+        "checks": {
+          "available": true,
+          "findings": 4,
+          "rejected": 0,
+          "calculations": 0
+        }
+      },
+      "review": {
+        "retried": true,
+        "selected": "first",
+        "initial_alert_count": 1,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L05",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 4752
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 6225
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 9924
+        }
+      ],
+      "review": {
+        "retried": false,
+        "selected": "first",
+        "initial_alert_count": 0,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L16",
+      "arm": "single",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 8959
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 11624
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 16083
+        },
+        {
+          "event": "model_finished",
+          "stage": "Research Assistant",
+          "duration_ms": 10072
+        }
+      ],
+      "review": {
+        "retried": true,
+        "selected": "revision",
+        "initial_alert_count": 1,
+        "repaired_sections": []
+      }
+    },
+    {
+      "case_id": "L16",
+      "arm": "multi",
+      "status": "ok",
+      "events": [
+        {
+          "event": "model_finished",
+          "stage": "Research Planner",
+          "duration_ms": 4564
+        },
+        {
+          "event": "structured_output_recovery",
+          "stage": "planner",
+          "error_type": "ValueError"
+        },
+        {
+          "event": "model_finished",
+          "stage": "Answer Analyst",
+          "duration_ms": 5749
+        },
+        {
+          "event": "model_finished",
+          "stage": "Counterevidence Analyst",
+          "duration_ms": 7198
+        },
+        {
+          "event": "model_finished",
+          "stage": "Report Composer",
+          "duration_ms": 10927
+        }
+      ],
+      "advice": {
+        "answers": {
+          "available": true,
+          "findings": 4,
+          "rejected": 0,
+          "calculations": 0
+        },
+        "checks": {
+          "available": true,
+          "findings": 4,
+          "rejected": 0,
+          "calculations": 0
+        }
+      },
+      "review": {
+        "retried": false,
+        "selected": "first",
+        "initial_alert_count": 0,
+        "repaired_sections": []
+      }
+    }
+  ]
+}
