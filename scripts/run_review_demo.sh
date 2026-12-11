@@ -3,6 +3,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
+profile="${1:-v3}"
+case "$profile" in v2|v3) ;; *) echo "用法: bash scripts/run_review_demo.sh v2或v3"; exit 2 ;; esac
 : "${RESEARCH_MODEL:=qwen3:4b-instruct-2507-q4_K_M}"
 : "${OPENAI_BASE_URL:=http://127.0.0.1:11434/v1}"
 : "${OPENAI_API_KEY:=ollama}"
@@ -34,7 +36,7 @@ for port in (18088,18080,8765):
         s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
         s.bind(("127.0.0.1", port))
 PY
-agent-service/.venv/bin/python -m uvicorn --app-dir agent-service course_demo:app --host 127.0.0.1 --port 18080 & pids+=("$!")
+bash scripts/serve_research_profile.sh "$profile" demo --host 127.0.0.1 --port 18080 & pids+=("$!")
 python3 scripts/view_sources.py & pids+=("$!")
 "$runtime/api" & pids+=("$!")
 for i in {1..60}; do
