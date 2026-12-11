@@ -171,6 +171,59 @@ function writerSourceRows(sources) {
   });
 }
 
+const editorSectionNames = new Map([
+  ["conclusion", "结论"], ["analysis", "分析"], ["applicability", "适用条件"], ["limitations", "局限与资料缺口"]
+]);
+
+// This receipt describes changes applied by the server. Only label a proof as
+// an original quote if it matches the numbered, bounded source in this result.
+function renderEditorReview(review, sources) {
+  const panel = element("section", "editor-review");
+  panel.append(element("h3", "", "事实编辑复核"));
+  const edits = Array.isArray(review.edits) ? review.edits : null;
+  const rejected = Number.isInteger(review.rejected) && review.rejected >= 0 ? review.rejected : null;
+  const reviewed = review.status === "reviewed", unavailable = review.status === "unavailable";
+  panel.append(element("p", "editor-status", reviewed ? "编辑已完成复核。" : unavailable ? "编辑未能完成复核，保留撰写者的初稿。" : "无法确认此次编辑状态。"));
+  if (!reviewed && !unavailable) return panel;
+  panel.append(element("p", "", `记录采用 ${edits?.length ?? "未知"} 项修改，拒绝 ${rejected ?? "未知"} 项。`));
+  if (!edits || rejected === null) panel.append(element("p", "", "复核记录不完整。"));
+  if (!reviewed) return panel;
+  if (edits?.length === 0) panel.append(element("p", "", "没有已采用的节修改，成稿沿用初稿。"));
+  const indexed = new Map(writerSourceRows(sources).filter(r => r.id).map(r => [r.id, r]));
+  for (const edit of (edits || []).slice(0, 4)) {
+    if (!edit || !editorSectionNames.has(edit.section)) { panel.append(element("p", "", "有一项修改缺少可识别的章节。")); continue; }
+    const item = element("details", "editor-change");
+    item.append(element("summary", "", editorSectionNames.get(edit.section) + " · 查看修改前后与依据"));
+    const prior = review.prior_sections?.[edit.section];
+    const passage = (label, text) => {
+      item.append(element("h4", "", label), element("p", "editor-passage", typeof text === "string" && text.trim() ? text : "此项内容未保存。"));
+    };
+    passage("修改前", prior?.text);
+    if (Array.isArray(prior?.source_ids))
+      item.append(element("p", "editor-meta", "初稿引用编号　" + (prior.source_ids.filter(Number.isInteger).join("、") || "无")));
+    passage("修改后", edit.replacement);
+    if (typeof edit.expression === "string" && edit.expression.trim())
+      item.append(element("p", "editor-expression", "核算表达式　" + edit.expression));
+    const proofs = Array.isArray(edit.proofs) ? edit.proofs : [];
+    let unmatched = 0;
+    item.append(element("h4", "", "修改依据"));
+    for (const proof of proofs.slice(0, 8)) {
+      const row = indexed.get(proof?.source_id), quote = typeof proof?.quote === "string" ? proof.quote.trim() : "";
+      const size = Array.from(quote).length;
+      if (!row || size < 2 || size > 280 || !row.snippets.some(s => s.includes(quote))) { unmatched++; continue; }
+      item.append(element("p", "editor-meta", `来源 ${row.id} · ${typeof row.source.title === "string" ? row.source.title : "未提供标题"}`),
+        element("blockquote", "evidence-quote editor-proof", quote));
+    }
+    unmatched += Math.max(0, proofs.length - 8);
+    if (unmatched) item.append(element("p", "editor-warning", `${unmatched} 条依据无法按当前来源核对，未展示为原文。`));
+    if (!proofs.length) item.append(element("p", "editor-warning", "没有保存可核对的修改依据。"));
+    panel.append(item);
+  }
+  if (edits?.length > 4) panel.append(element("p", "editor-warning", "修改记录超出可识别的四个章节。"));
+  if (edits?.length) panel.append(element("p", "editor-meta", "原文匹配仅核对出处。适用条件与推断仍需结合报告判断。"));
+  return panel;
+}
+
 function renderSources(sources, review) {
   const panel = $("panel-sources"), rows = writerSourceRows(sources);
   panel.replaceChildren();
@@ -248,8 +301,12 @@ function showResult(data, duration = Date.now() - state.startedAt) {
   $("panel-sources").replaceChildren();
   if (hasPlan) renderPlan(data);
   if (hasSources) renderSources(sources, data.search.evidence_review);
-  $("tab-trace").hidden = !Array.isArray(data.messages) || !data.messages.length;
-  PlanReview.trace($("panel-trace"), data.messages || []);
+  const editor = research && data.search?.editor_review;
+  const hasEditor = editor && typeof editor === "object" && !Array.isArray(editor);
+  const messages = Array.isArray(data.messages) ? data.messages.filter(m => m && typeof m === "object") : [];
+  $("tab-trace").hidden = !messages.length && !hasEditor;
+  PlanReview.trace($("panel-trace"), messages);
+  if (hasEditor) $("panel-trace").prepend(renderEditorReview(editor, sources));
   if (hasSources && Array.isArray(data.search.evidence_review?.records) && !$("tab-trace").hidden) {
     const evidenceLink = element("button", "secondary-button", "查看本次分析采用的原文摘录");
     evidenceLink.type = "button";

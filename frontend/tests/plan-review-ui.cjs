@@ -77,11 +77,34 @@ async function main() {
     assert.deepEqual(await second.locator("blockquote").allTextContents(),["🌿终","乙的原文"]);
     await sourcePanel.locator(".extra-hits > summary").click();
     assert.equal(await sourcePanel.locator(".extra-hits .source-card:visible").count(),3);
+    const edit={section:"analysis",replacement:"乙材料适用。",expression:"8 - 5",
+      proofs:[{source_id:2,quote:"  乙的原文 "},{source_id:1,quote:"乙的原文"},{source_id:2,quote:"第三段不入稿"}]};
+    const editor={status:"reviewed",rejected:2,edits:[edit],prior_sections:{analysis:{text:"<img src=x onerror=alert(1)>甲材料适用。",source_ids:[1]}}};
+    const showEditor=async editor=>page.evaluate(({editor,sources})=>showResult({result:"复核稿",search:{sources,editor_review:editor},messages:[]}),{editor,sources});
+    await showEditor(editor);
+    await page.locator("#tab-trace").click();
+    const trace=page.locator("#panel-trace");
+    await trace.getByText("记录采用 1 项修改，拒绝 2 项。").waitFor();
+    await trace.getByText("分析 · 查看修改前后与依据").click();
+    assert.equal(await trace.locator("img").count(),0);
+    assert.deepEqual(await trace.locator(".editor-passage").allTextContents(),[editor.prior_sections.analysis.text,edit.replacement]);
+    assert.deepEqual(await trace.locator(".editor-proof").allTextContents(),["乙的原文"]);
+    await trace.getByText("来源 2 · 可核对").waitFor();
+    await trace.getByText("2 条依据无法按当前来源核对，未展示为原文。").waitFor();
+    await trace.getByText("核算表达式　8 - 5").waitFor();
+    await showEditor({status:"reviewed",edits:[],rejected:1,prior_sections:{}});
+    await page.locator("#tab-trace").click();await trace.getByText("没有已采用的节修改，成稿沿用初稿。").waitFor();
+    await showEditor({status:"unavailable",edits:[],rejected:0,prior_sections:{}});
+    await page.locator("#tab-trace").click();await trace.getByText("编辑未能完成复核，保留撰写者的初稿。").waitFor();
+    await showEditor({status:"reviewed",edits:[null,{}],rejected:"invalid"});
+    await page.locator("#tab-trace").click();await trace.getByText("复核记录不完整。").waitFor();
+    assert.equal(await trace.locator(".editor-proof").count(),0);
     await page.evaluate(({sources,message})=>showResult({result:"旧版历史",search:{sources},messages:[message]}),{sources,message});
     await page.locator("#tab-sources").click(); assert.equal(await sourcePanel.locator(".evidence-review").count(),0);
     await page.locator("#tab-trace").click(); assert.equal(await page.getByRole("button",{name:"查看本次分析采用的原文摘录"}).count(),0);
+    assert.equal(await trace.locator(".editor-review").count(),0);
     assert.deepEqual(errors,[]);
-    console.log("PASS  logged-in plan approval, refresh, edited search term, v1/v2 trace, verified excerpts, citation numbering, old histories");
+    console.log("PASS  logged-in plan approval, refresh, edited search term, v1/v2/v3 trace, editor diff and proof provenance, verified excerpts, citation numbering, old histories");
   } finally { await browser?.close();server.close(); }
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1967,3 +1967,14 @@ dialog h2 {
 #approve-plan { margin-top:1rem; } #review-fields details { margin-top:1rem; }
 .trace-list { padding-inline-start:1.4rem; } .trace-list li { margin:.6rem 0; }
 .trace-list pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.82rem; }
+
+
+.editor-review { border:1px solid #d2dacf; border-radius:.65rem; padding:1rem; margin:.8rem 0 1.2rem; overflow-wrap:anywhere; }
+.editor-review h3 { margin:0 0 .4rem; }
+.editor-status { font-weight:600; }
+.editor-change { margin:.7rem 0; padding:.55rem .75rem; background:#f7f8f3; border-radius:.4rem; }
+.editor-change summary { cursor:pointer; font-weight:600; }
+.editor-change h4 { margin:.65rem 0 .15rem; }
+.editor-passage, .editor-proof { white-space:pre-wrap; }
+.editor-meta, .editor-expression, .editor-warning { font-size:.88rem; }
+.editor-warning { color:#814b18; }
