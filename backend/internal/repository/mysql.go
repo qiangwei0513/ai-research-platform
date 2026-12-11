@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"embed"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"sort"
@@ -278,6 +279,15 @@ func saveTaskResult(ctx context.Context, tx *sql.Tx, t model.Task, report *model
 			return t, err
 		}
 	}
+	if report != nil && len(report.Messages) > 0 {
+		trace, e := json.Marshal(report.Messages)
+		if e != nil {
+			return t, e
+		}
+		if _, e = tx.ExecContext(ctx, "INSERT INTO report_messages(task_id,messages) VALUES (?,?)", t.ID, string(trace)); e != nil {
+			return t, e
+		}
+	}
 	if len(runs) == 0 {
 		runs = []model.AgentRun{{Stage: t.Mode, Status: t.Status, StartedAt: t.StartedAt, FinishedAt: now, ErrorCode: t.ErrorCode}}
 	}
@@ -313,8 +323,11 @@ func (s *Store) Runs(ctx context.Context, userID, id string) ([]model.AgentRun, 
 
 func (s *Store) Report(ctx context.Context, userID, id string) (model.Report, error) {
 	var r model.Report
-	var plan, search []byte
-	err := s.DB.QueryRowContext(ctx, `SELECT r.result,t.mode,r.plan,r.search FROM reports r JOIN tasks t ON t.id=r.task_id WHERE t.user_id=? AND t.id=? AND t.status='succeeded'`, userID, id).Scan(&r.Result, &r.Mode, &plan, &search)
+	var plan, search, messages []byte
+	err := s.DB.QueryRowContext(ctx, `SELECT r.result,t.mode,r.plan,r.search,m.messages FROM reports r LEFT JOIN report_messages m ON m.task_id=r.task_id JOIN tasks t ON t.id=r.task_id WHERE t.user_id=? AND t.id=? AND t.status='succeeded'`, userID, id).Scan(&r.Result, &r.Mode, &plan, &search, &messages)
+	if err == nil && messages != nil {
+		err = json.Unmarshal(messages, &r.Messages)
+	}
 	r.Plan = plan
 	r.Search = search
 	return r, err

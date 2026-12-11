@@ -11,6 +11,7 @@
   <script defer src="/assets/vendor/marked.umd.js"></script>
   <script defer src="/assets/vendor/purify.min.js"></script>
   <script defer src="/assets/events.js"></script>
+  <script defer src="/assets/review.js"></script>
   <script defer src="/assets/account.js"></script>
   <script defer src="/assets/app.js"></script>
 </head>
@@ -63,6 +64,7 @@
               <div class="textarea-meta"><span id="query-hint">越具体的问题，越有用的答案</span><span id="query-count">0 / 5000</span></div>
             </div>
             <p class="form-error" id="form-error" role="alert" hidden></p>
+            <label class="fresh-option" id="review-option"><input type="checkbox" id="review-plan"><span>检索前由我确认计划<small>登录后可用，可修改子问题再开始检索</small></span></label>
             <label class="fresh-option"><input type="checkbox" id="fresh-search"><span>重新搜索最新资料<small>跳过近期搜索缓存，可能需要更久</small></span></label>
             <button class="primary-button" id="submit-button" type="submit"><span id="submit-label">生成研究报告</span><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#arrow"></use></svg></button>
             <div class="submit-hint"><span id="save-hint">匿名体验 · 登录后自动保存</span><kbd id="shortcut-hint">Ctrl ↵</kbd></div>
@@ -104,7 +106,7 @@
             <p class="field-hint" id="event-connection" role="status"></p>
             <div class="elapsed-badge">已等待 <span id="elapsed">00:00</span></div>
             <p class="waiting-note" id="waiting-note">正在提交问题…</p>
-            <div class="history-detail-actions" id="async-actions" hidden><button class="secondary-button" id="cancel-current-task" type="button">取消任务</button><button class="text-button" id="waiting-history" type="button">查看我的历史</button></div>
+            <div class="history-detail-actions" id="async-actions" hidden><button class="primary-button" id="review-current-task" type="button" hidden>审阅研究计划</button><button class="secondary-button" id="cancel-current-task" type="button">取消任务</button><button class="text-button" id="waiting-history" type="button">查看我的历史</button></div>
           </div>
 
           <div class="error-state" id="error-state" hidden>
@@ -122,7 +124,9 @@
               <button type="button" role="tab" id="tab-report" aria-controls="panel-report" aria-selected="true" tabindex="0" data-tab="report">研究报告</button>
               <button type="button" role="tab" id="tab-plan" aria-controls="panel-plan" aria-selected="false" tabindex="-1" data-tab="plan">研究计划</button>
               <button type="button" role="tab" id="tab-sources" aria-controls="panel-sources" aria-selected="false" tabindex="-1" data-tab="sources">参考来源 <span id="sources-count">0</span></button>
+              <button type="button" role="tab" id="tab-trace" aria-controls="panel-trace" aria-selected="false" tabindex="-1" data-tab="trace" hidden>协作记录</button>
             </div>
+            <div class="result-panel" id="panel-trace" role="tabpanel" aria-labelledby="tab-trace" tabindex="0" hidden></div>
             <div class="result-panel prose" id="panel-report" role="tabpanel" aria-labelledby="tab-report" tabindex="0"></div>
             <div class="result-panel" id="panel-plan" role="tabpanel" aria-labelledby="tab-plan" tabindex="0" hidden></div>
             <div class="result-panel" id="panel-sources" role="tabpanel" aria-labelledby="tab-sources" tabindex="0" hidden></div>
@@ -186,6 +190,12 @@
       <div class="history-detail-actions"><button class="primary-button" id="open-saved-report" type="button" hidden>打开报告<svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#arrow"></use></svg></button><button class="secondary-button" id="cancel-task" type="button" hidden>取消任务</button><button class="secondary-button" id="reuse-question" type="button">用此问题再研究</button></div>
     </div>
     <p class="history-footnote">排队和进行中的任务每 5 秒更新状态。阶段记录在每次执行结束后保存。</p>
+  </dialog>
+  <dialog class="history-dialog" id="review-dialog" aria-labelledby="review-title">
+    <div class="dialog-header"><p class="eyebrow">PLAN REVIEW</p><button class="text-button" type="button" id="close-review">关闭</button></div>
+    <h2 id="review-title">审阅研究计划</h2><p class="dialog-description" id="review-help"></p>
+    <form id="plan-approval"><div id="review-fields"></div><p class="form-error" role="alert" id="review-error" hidden></p>
+    <button type="submit" class="primary-button" id="approve-plan" hidden>按此计划开始检索</button></form>
   </dialog>
   <noscript><div class="noscript-message">请启用 JavaScript，以使用研究助手。</div></noscript>
 </body>

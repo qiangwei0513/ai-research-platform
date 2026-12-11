@@ -1941,3 +1941,10 @@ dialog h2 {
 .progress-step.active { border-color: #798f67; background: #f1f5e9; }
 .progress-step.done { border-color: #b5c6a6; }
 @media (max-width: 540px) { .task-progress { flex-direction: column; gap: 8px; } .progress-step { display: flex; justify-content: space-between; gap: 8px; } .progress-step strong { margin: 0; } }
+
+#review-fields label { display:grid; gap:.4rem; margin:.75rem 0; font-weight:600; }
+#review-fields textarea { width:100%; padding:.6rem; font:inherit; resize:vertical; border:1px solid #a3aaa7; border-radius:.5rem; }
+#review-fields fieldset { min-width:0; margin:1rem 0; padding:.6rem .9rem; border:1px solid #d2dacf; border-radius:.55rem; }
+#approve-plan { margin-top:1rem; } #review-fields details { margin-top:1rem; }
+.trace-list { padding-inline-start:1.4rem; } .trace-list li { margin:.6rem 0; }
+.trace-list pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.82rem; }

@@ -86,6 +86,8 @@ func main() {
 		tasks.GET("/:id/events", events.Serve)
 		tasks.POST("", limits.middleware(), accounts.CreateTask)
 		tasks.POST("/:id/cancel", accounts.CancelTask)
+		tasks.GET("/:id/review", accounts.GetReview)
+		tasks.POST("/:id/review", accounts.ApproveReview)
 		tasks.GET("/:id/attempts", accounts.GetAttempts)
 		tasks.GET("/:id/usage", accounts.GetUsage)
 		tasks.GET("", accounts.ListTasks)

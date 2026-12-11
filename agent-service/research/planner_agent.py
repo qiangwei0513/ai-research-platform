@@ -2,7 +2,7 @@ import asyncio
 
 from agents import Agent, Runner
 
-from research.schemas import SearchPlan
+from research.schemas import SearchPlan, validate_search_plan
 from research.timeouts import PLANNER_TIMEOUT
 from research.telemetry import run_agent
 
@@ -47,24 +47,7 @@ async def create_plan(query: str) -> SearchPlan:
         raise_if_incorrect_type=True,
     )
 
-    # 检查业务规则：格式正确，还需要内容符合要求。
-    if not plan.goal.strip():
-        raise ValueError("Planner 返回了空的研究目标")
-
-    if not 2 <= len(plan.searches) <= 3:
-        raise ValueError("搜索计划必须包含 2～3 个任务")
-
-    for item in plan.searches:
-        if not item.query.strip() or not item.reason.strip():
-            raise ValueError("搜索词和搜索原因不能为空")
-
-    queries = [
-        item.query.strip().casefold()
-        for item in plan.searches
-    ]
-
-    if len(set(queries)) != len(queries):
-        raise ValueError("搜索计划包含重复的搜索词")
+    validate_search_plan(plan)
 
     print(
         f"[planner] 规划完成，共 {len(plan.searches)} 个搜索任务",

@@ -175,11 +175,11 @@ def render_report(
     return "\n\n".join(parts)
 
 
-async def write_report(
+async def draft_report(
     query: str,
     plan: SearchPlan,
     bundle: SearchBundle,
-) -> str:
+) -> ReportDraft:
     query = query.strip()
 
     if not 1 <= len(query) <= 5000:
@@ -228,11 +228,10 @@ async def write_report(
         raise_if_incorrect_type=True,
     )
 
-    report = render_report(draft, sources, bundle)
+    return draft
 
-    print(
-        "[writer] 写作完成，来源编号检查通过",
-        flush=True,
-    )
 
-    return report
+async def write_report(query: str, plan: SearchPlan, bundle: SearchBundle) -> str:
+    """Keep the original standalone writer API."""
+    draft = await draft_report(query, plan, bundle)
+    return render_report(draft, prepare_sources(bundle), bundle)

@@ -100,7 +100,7 @@ func (c *TaskCache) get(ctx context.Context, user, id string) (task model.Task, 
 	if json.Unmarshal(raw, &value) != nil || value.UserID != user || value.Task.ID != id || time.Now().After(value.ValidUntil) {
 		return model.Task{}, false
 	}
-	if value.Task.Status != "queued" && value.Task.Status != "running" && value.Task.Status != "succeeded" && value.Task.Status != "failed" && value.Task.Status != "cancelled" {
+	if value.Task.Status != "queued" && value.Task.Status != "running" && value.Task.Status != "succeeded" && value.Task.Status != "failed" && value.Task.Status != "cancelled" && value.Task.Status != model.AwaitingReview {
 		return model.Task{}, false
 	}
 	value.Task.UserID = user
@@ -122,7 +122,7 @@ func (c *TaskCache) put(ctx context.Context, t model.Task, readStarted time.Time
 		return
 	}
 	ttl := 5 * time.Second
-	if t.Status != "running" && t.Status != "queued" {
+	if t.Status != "running" && t.Status != "queued" && t.Status != model.AwaitingReview {
 		ttl = 60 * time.Second
 	}
 	// 以数据库读取前的时间计算有效期，避免延迟回填延长旧状态的寿命。

@@ -37,6 +37,8 @@ function updateInput() {
 
 function updateMode() {
   const research = currentMode() === "research";
+  $("review-option").hidden = !research;
+  $("review-plan").disabled = state.busy || !research || !Account.currentUser();
   $("submit-label").textContent = research ? "生成研究报告" : "发送问题";
   $("mode-description").textContent = research
     ? "规划搜索，交叉整理资料，生成带来源的报告。"
@@ -58,6 +60,7 @@ function setBusy(busy) {
   $("mode-switch").disabled = busy;
   $("submit-button").disabled = busy;
   $("fresh-search").disabled = busy;
+  $("review-plan").disabled = busy || currentMode()!=="research" || !Account.currentUser();
   Account.setBusy(busy);
   document.querySelectorAll("[data-example]").forEach((button) => { button.disabled = busy; });
   if (busy) $("submit-label").textContent = state.mode === "research" ? "正在研究…" : "正在回答…";
@@ -203,6 +206,8 @@ function showResult(data, duration = Date.now() - state.startedAt) {
   $("panel-sources").replaceChildren();
   if (hasPlan) renderPlan(data);
   if (hasSources) renderSources(sources);
+  $("tab-trace").hidden = !Array.isArray(data.messages) || !data.messages.length;
+  PlanReview.trace($("panel-trace"), data.messages || []);
   $("tab-plan").hidden = !hasPlan;
   $("tab-sources").hidden = !hasSources;
   $("tab-report").textContent = research ? "研究报告" : "回答内容";
@@ -252,6 +257,10 @@ async function submitResearch(event) {
     const body = { query, mode: state.mode, fresh: $("fresh-search").checked };
     const health = state.ownerId ? await Account.api("/health", { auth: "none" }) : null;
     if (health) Account.setEventSupport(health.task_events);
+    if (state.mode === "research" && $("review-plan").checked && state.ownerId) {
+      if (!health?.async_tasks) throw new Error("当前服务未启用异步任务，无法执行计划审批。");
+      body.review_plan = true;
+    }
     if (health?.async_tasks) {
       const fingerprint = JSON.stringify([state.ownerId, body]);
       if (pendingSubmission?.fingerprint !== fingerprint) {
@@ -296,6 +305,7 @@ function stopTaskWatch() {
   clearTimeout(taskWatchTimer);
   clearInterval(taskElapsedTimer);
   $("async-actions").hidden = true;
+  $("review-current-task").hidden = true;
 }
 
 async function watchTask(id, ticket) {
@@ -328,6 +338,13 @@ async function watchTask(id, ticket) {
 }
 
 function updateTaskWaiting(task) {
+  $("review-current-task").hidden = task.status !== "awaiting_review";
+  if (task.status === "awaiting_review") {
+    $("waiting-title").textContent = "研究计划等待你确认";
+    $("waiting-description").textContent = "尚未开始检索。你可以修改研究目标、检索词和理由。";
+    $("waiting-note").textContent = "计划保留 24 小时，稍后可从「我的历史」重新打开。";
+    return;
+  }
   $("elapsed").textContent = formatElapsed(Date.now() - new Date(task.started_at).getTime());
   $("waiting-title").textContent = task.status === "queued" ? "任务正在排队" : task.status === "succeeded" ? "正在读取已保存的报告" : "正在后台处理";
   $("waiting-description").textContent = `已开始 ${task.attempt || 0} / ${task.max_attempts || 3} 次执行。搜索计数包含已结束的成功、空结果或失败搜索。`;
@@ -380,6 +397,15 @@ async function cancelCurrentTask() {
   finally { $("cancel-current-task").disabled = false; }
 }
 
+$("review-current-task").addEventListener("click", () => {
+  const id = state.taskId;
+  if (id) PlanReview.open(id, () => {
+    if (id === state.taskId) {
+      clearTimeout(taskWatchTimer);
+      void pollTask(id, taskWatchVersion);
+    }
+  });
+});
 $("cancel-current-task").addEventListener("click", cancelCurrentTask);
 $("waiting-history").addEventListener("click", () => Account.openHistory());
 
@@ -531,6 +557,7 @@ window.addEventListener("offline", () => {
 $("shortcut-hint").textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ ↵" : "Ctrl ↵";
 Account.init({
   onNotice: notify,
+  onSessionChange: updateMode,
   onOpenReport: openSavedReport,
   onReuseQuestion: useSavedQuestion,
   onSessionEnd: () => { if (state.ownerId && !state.busy) resetResult(); },

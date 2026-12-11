@@ -17,9 +17,10 @@ import (
 )
 
 type ResearchInput struct {
-	Query string `json:"query"`
-	Mode  string `json:"mode"`
-	Fresh bool   `json:"fresh,omitempty"`
+	ReviewPlan bool   `json:"review_plan,omitempty"`
+	Query      string `json:"query"`
+	Mode       string `json:"mode"`
+	Fresh      bool   `json:"fresh,omitempty"`
 }
 
 func ReadResearch(c *gin.Context) (ResearchInput, bool) {
@@ -46,6 +47,10 @@ func ReadResearch(c *gin.Context) (ResearchInput, bool) {
 	}
 	if input.Mode != "chat" && input.Mode != "research" {
 		c.JSON(400, gin.H{"error": "mode 必须是 chat 或 research"})
+		return input, false
+	}
+	if input.ReviewPlan && input.Mode != "research" {
+		c.JSON(400, gin.H{"error": "仅深入研究支持人工确认计划"})
 		return input, false
 	}
 	if length := utf8.RuneCountInString(input.Query); length == 0 || length > 5000 {
@@ -80,7 +85,7 @@ func (a *Accounts) CreateTask(c *gin.Context) {
 	if limit < 1 {
 		limit = 3
 	}
-	task, created, err := a.Tasks.Store.CreateAsyncTask(ctx, UserID(c), input.Query, input.Mode, input.Fresh, key, limit, repository.TaskOptions{RequestID: observe.From(ctx).Request, DailyLimit: a.Tasks.MaxDailyTasks})
+	task, created, err := a.Tasks.Store.CreateAsyncTask(ctx, UserID(c), input.Query, input.Mode, input.Fresh, key, limit, repository.TaskOptions{ReviewPlan: input.ReviewPlan, RequestID: observe.From(ctx).Request, DailyLimit: a.Tasks.MaxDailyTasks})
 	if errors.Is(err, repository.ErrDailyQuota) {
 		c.JSON(429, gin.H{"error": "今日任务额度已用完，请在下个 UTC 日期重试", "code": "daily_quota"})
 		return

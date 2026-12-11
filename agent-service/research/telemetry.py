@@ -58,6 +58,8 @@ class Measurement:
         }
 
 
+# Optional request-local SDK hooks used by the evaluation harness.
+run_hooks = ContextVar("run_hooks", default=None)
 measurement: ContextVar[Measurement | None] = ContextVar("measurement", default=None)
 
 
@@ -105,6 +107,8 @@ async def run_agent(agent, prompt, **kwargs):
         workflow_name="ai-research-platform", group_id=(state.task_id or state.request_id) if state else None,
     )
     try:
+        if run_hooks.get() is not None:
+            kwargs.setdefault("hooks", run_hooks.get())
         result = await Runner.run(agent, prompt, run_config=config, **kwargs)
     except BaseException as exc:
         if state:
@@ -141,7 +145,7 @@ class RequestTelemetry:
         self.active = 0
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or scope["path"] != "/research":
+        if scope["type"] != "http" or scope["path"] not in ("/research", "/research/review"):
             return await self.app(scope, receive, send)
         headers = dict(scope.get("headers", []))
         supplied = headers.get(b"x-request-id", b"").decode("ascii", "ignore")
@@ -149,7 +153,7 @@ class RequestTelemetry:
         attempt = headers.get(b"x-task-attempt", b"0").decode("ascii", "ignore")
         state = Measurement(request_id=supplied if re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", supplied) else uuid4().hex,
                             task_id=task if re.fullmatch(r"[0-9a-f]{32}", task) else "",
-                            attempt=int(attempt) if attempt in {"1", "2", "3"} else 0)
+                            attempt=int(attempt) if attempt in {"1", "2", "3", "4"} else 0)
         token = measurement.set(state)
         if self.active >= setting("AGENT_MAX_CONCURRENCY", 4, 1, 32):
             from starlette.responses import JSONResponse

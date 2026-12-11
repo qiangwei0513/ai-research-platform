@@ -66,3 +66,18 @@ class AgentRun(BaseModel):
     started_at: datetime
     finished_at: datetime
     error_code: str = ""
+
+
+def validate_search_plan(plan: SearchPlan) -> SearchPlan:
+    """Identical business constraints for model plans and human-approved plans."""
+    if not 1 <= len(plan.goal.strip()) <= 2000:
+        raise ValueError("研究目标必须为 1～2000 字符")
+    if not 2 <= len(plan.searches) <= 3:
+        raise ValueError("搜索计划必须包含 2～3 个任务")
+    for item in plan.searches:
+        if not 1 <= len(item.query.strip()) <= 500 or not 1 <= len(item.reason.strip()) <= 1000:
+            raise ValueError("搜索词必须为 1～500 字符，搜索理由必须为 1～1000 字符")
+    queries = [item.query.strip().casefold() for item in plan.searches]
+    if len(set(queries)) != len(queries):
+        raise ValueError("搜索计划包含重复的搜索词")
+    return plan

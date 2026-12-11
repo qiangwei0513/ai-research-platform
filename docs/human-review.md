@@ -1,0 +1,56 @@
+# 在检索开始前审批计划
+
+适用入口为登录后的「深入研究」。勾选「检索前由我确认计划」后，Planner 先提出 2～3 个子问题。此时任务进入 `awaiting_review`，没有搜索调用，也没有 Worker 占用。未勾选时沿用自动流程。快速问答和匿名同步研究不支持审批。
+
+## 网页验收
+
+1. 启动 MySQL、Redis 队列、Go API、Go Worker 和 Python 服务，登录网页并提交勾选了审批的研究任务。
+2. 页面显示「研究计划等待你确认」。刷新页面，或从「我的历史」打开同一任务，点击「审阅研究计划」。
+3. 改动一个容易辨认的检索词或研究目标，点击「按此计划开始检索」。也可以保留原稿直接批准，或关闭窗口后取消整个任务。
+4. 在成品的「研究计划」核对新检索词，在「协作记录」核对计划、批准、任务分配、证据汇总和草稿交接。「我的历史」中可对照原稿和批准稿。分配给 Search 的检索词会保存到任务记录中，Search 调用工具时可改写具体查询表达式。
+5. 另开一个待审任务并取消，确认历史中显示「已取消」且不会生成报告。再次读取、重放同一份批准请求不应创建第二次检索。
+
+## 同一任务怎样跨过人工审批
+
+`queued → running（规划）→ awaiting_review → queued → running（检索、写作）→ succeeded`。取消进入 `cancelled`。超过 24 小时未确认的任务由 Worker 回收为 `failed`，原因是 `review_expired`。模型或外部搜索失败沿用原有失败和重试逻辑。
+
+- 规划阶段由 Worker 请求 Python 的 `POST /research/review`，指定 `phase=plan`，此阶段只允许返回计划。Go 在同一 MySQL 事务中保存原始计划、Planner 的阶段记录和消息，更新待审状态并释放租约。
+- 审批接口检查任务归属、状态、版本及计划内容。每份计划必须有研究目标及 2～3 个不重复的检索词，每项需要说明理由。记录原始版本、最终版本、确认人、确认时间及决策 `approved`、`edited` 或待审时的 `cancelled`。
+- 批准确定的版本会随 `phase=resume` 传给 Python，然后直接进入搜索与写作。保存报告前会核对 Python 返回的计划与批准版本。部署时需一起更新 Go、Worker 和 Python；旧版 Python 没有审批路由，会在检索前返回 404。等待审批期间有独立的 24 小时期限，批准后恢复 30 分钟执行窗口。增加一个成功规划所用的执行名额，避免它挤占失败重试名额。
+- 同一份批准重复提交时返回当前状态，不重复入队。提交旧版本、对同一版本提出不同修改，或试图恢复已取消或过期任务，会得到 HTTP 409。
+- SQL 迁移 `backend/internal/repository/migrations/005_plan_review.sql` 新增 `task_plan_reviews` 和 `report_messages`。前者关联原计划、审批、首阶段运行和消息，后者保存成功报告的全部消息头。审批和队列 outbox 在同一事务中写入，界面通过现有 SSE 或轮询观察状态。审批页面重新读取数据库，无需保持浏览器连接。
+
+## API 约定
+
+以下均使用当前用户的 Bearer Token。注册接口只创建账号，登录后才获得 Token。
+
+| 操作 | 请求 | 关键信息 |
+| --- | --- | --- |
+| 创建 | `POST /api/tasks` | `{"mode":"research","query":"调研校园通勤","review_plan":true}`，返回 `task_id` |
+| 查看状态 | `GET /api/tasks/{id}` | 等待 `status=awaiting_review` |
+| 读取审批 | `GET /api/tasks/{id}/review` | 含 `version`、`original`，批准后还含 `approved`、`decision`、`reviewer`、`decided_at` |
+| 批准或修改后批准 | `POST /api/tasks/{id}/review` | 提交刚读取的 `version` 和完整 `plan`，示例见下方 |
+| 取消 | `POST /api/tasks/{id}/cancel` | 待审也可以取消 |
+| 查看结果 | `GET /api/tasks/{id}/report` | 成功时含 `plan`、`search.tasks`、`result` 和 `messages` |
+| 过程佐证 | `GET /api/tasks/{id}/attempts`、`/runs`、`/usage` | 尚未审批时可在 attempts 中看到 Planner 已完成；runs 为最终执行记录 |
+
+```json
+{
+  "version": 3,
+  "plan": {
+    "goal": "比较校园通勤时间及路线变更影响",
+    "searches": [
+      {"query": "学校班车时刻表 通勤时长", "reason": "核对目前的通勤时间"},
+      {"query": "校园班车 最新线路调整通知", "reason": "确认哪些线路发生变化"}
+    ]
+  }
+}
+```
+
+## 可复现检查
+
+- 后端单元测试从 `backend/` 运行 `go test ./...`。如要覆盖 MySQL 事务及并发路径，先准备独立的测试数据库，再设置 `REVIEW_TEST_MYSQL_DSN` 并运行 `go test ./... -count=1`。测试会建表并保留测试用户及记录，请使用可丢弃的数据库。
+- 整栈启动后，从仓库根目录运行 `python3 scripts/smoke_review.py --base-url http://127.0.0.1:8080 --output /tmp/review-smoke.json`。脚本默认创建一个测试账号，只跑一题，配成真实模型和搜索服务时会产生相应调用。可用环境变量 `REVIEW_EMAIL`、`REVIEW_PASSWORD` 指定已有测试账号；脚本不输出 Token 或口令。
+- 验收脚本从网页同一套 HTTP 接口检查待审刷新、批准前零搜索、编辑内容传递、重复批准以及最终的检索任务和消息。它还会保留报告、审批及用量供独立查看。这是一条功能验收用例，不能代替多 Agent 与单 Agent 的效果对比实验。
+
+还可用 `frontend/tests/plan-review-ui.cjs` 独立回归网页。脚本使用真实无头 Chromium，以固定 HTTP 响应测试提交、刷新、编辑和成品消息页；安装 playwright-core 及指定浏览器路径的方法见脚本开头。

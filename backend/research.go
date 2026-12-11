@@ -24,13 +24,14 @@ type ResearchRequest = handler.ResearchInput
 
 // 接收 Python 返回的答案，也作为 Go 的响应格式。
 type ResearchResponse struct {
-	Usage  *model.Usage     `json:"usage,omitempty"`
-	Result string           `json:"result"`
-	Mode   string           `json:"mode"`
-	Plan   json.RawMessage  `json:"plan,omitempty"`
-	Search json.RawMessage  `json:"search,omitempty"`
-	TaskID string           `json:"task_id,omitempty"`
-	Runs   []model.AgentRun `json:"runs,omitempty"`
+	Messages []json.RawMessage `json:"messages,omitempty"`
+	Usage    *model.Usage      `json:"usage,omitempty"`
+	Result   string            `json:"result"`
+	Mode     string            `json:"mode"`
+	Plan     json.RawMessage   `json:"plan,omitempty"`
+	Search   json.RawMessage   `json:"search,omitempty"`
+	TaskID   string            `json:"task_id,omitempty"`
+	Runs     []model.AgentRun  `json:"runs,omitempty"`
 }
 
 // 创建一个可以重复使用的 HTTP 客户端。
@@ -46,6 +47,10 @@ var agentServiceURL = envOrDefault("AGENT_SERVICE_URL", "http://127.0.0.1:8000/r
 func handleResearch(c *gin.Context) {
 	input, ok := handler.ReadResearch(c)
 	if !ok {
+		return
+	}
+	if input.ReviewPlan {
+		c.JSON(400, gin.H{"error": "请登录并通过异步任务确认研究计划"})
 		return
 	}
 	var err error
@@ -179,7 +184,7 @@ func handleResearch(c *gin.Context) {
 	usage = output.Usage
 	if task.ID != "" {
 		finish, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		err := taskService.Finish(finish, task.UserID, task.ID, &model.Report{Result: output.Result, Mode: input.Mode, Plan: output.Plan, Search: output.Search}, runs, "", "", usage)
+		err := taskService.Finish(finish, task.UserID, task.ID, &model.Report{Result: output.Result, Mode: input.Mode, Plan: output.Plan, Search: output.Search, Messages: output.Messages}, runs, "", "", usage)
 		cancel()
 		if err != nil {
 			failureCode = "save_failed"
