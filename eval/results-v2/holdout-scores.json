@@ -1,0 +1,502 @@
+{
+  "case_count": 12,
+  "attempts": 36,
+  "rater_count": 2,
+  "conditions": {
+    "schema_version": 1,
+    "report_instruction": "报告写作要求：每节用一至两句，内容具体，避免重复；每节建议不超过 120 个汉字。",
+    "sdk": "0.23.1",
+    "model": "qwen3:4b-instruct-2507-q4_K_M",
+    "api": "chat_completions",
+    "provider_host": "127.0.0.1",
+    "cases_sha256": "e61fd51e354f3e7b3c98a42453862dd51a782d82ccda1c23582929328442aacc",
+    "corpus_sha256": "dc91f29ebc68127979e6dccbfc64b51d99d6abc35b13b9c3b9d2b32bcf7abb69",
+    "cases": [
+      "H01",
+      "H02",
+      "H03",
+      "H04",
+      "H05",
+      "H06",
+      "H07",
+      "H08",
+      "H09",
+      "H10",
+      "H11",
+      "H12"
+    ],
+    "repeats": 1,
+    "model_call_cap": 12,
+    "output_tokens_per_call_cap": 1024,
+    "wall_clock_cap_s": 300,
+    "query_cap": 3,
+    "hits_per_query": 3,
+    "hitl": false
+  },
+  "runs": {
+    "legacy": {
+      "code_sha256": "a052e957197b42a263f9d0e3482394843d8322a80b64f7be792326d86cc1e91c",
+      "parallel": 1,
+      "order_seed": 20261211,
+      "manifest_sha256": "897df662c92e1c26e2f1b76005e99cb88d14574d1ebb09afc7909ea6d177cf50",
+      "raw_sha256": "f940cffd855b29692a53e46f16771c0c58d4f164394c8a6b7a4bbae25793d611"
+    },
+    "new": {
+      "code_sha256": "2914a1f6b3f3f43a84a57f69722887e9498235a70cb766b2986eba35baa86181",
+      "parallel": 1,
+      "order_seed": 20261211,
+      "manifest_sha256": "1e9b63a3587af78025e0a26cf6445cf6ff1374e088409524a879a46356795284",
+      "raw_sha256": "e49caa5f271415e9be50921b3cd4941a1f2c328f70d24ead82e917324b6e8bc9"
+    }
+  },
+  "per_case": [
+    {
+      "case_id": "H01",
+      "single": {
+        "completion": 1,
+        "seconds": 12.577,
+        "searches": 1,
+        "model_calls": 3,
+        "tokens": 2090,
+        "coverage_all": 1.0,
+        "support_completed": 1.0
+      },
+      "legacy_multi": {
+        "completion": 1,
+        "seconds": 44.523,
+        "searches": 3,
+        "model_calls": 8,
+        "tokens": 6160,
+        "coverage_all": 0.6666666666666666,
+        "support_completed": 0.95
+      },
+      "new_multi": {
+        "completion": 1,
+        "seconds": 23.739,
+        "searches": 2,
+        "model_calls": 4,
+        "tokens": 2657,
+        "coverage_all": 1.0,
+        "support_completed": 1.0
+      }
+    },
+    {
+      "case_id": "H02",
+      "single": {
+        "completion": 1,
+        "seconds": 10.876,
+        "searches": 1,
+        "model_calls": 3,
+        "tokens": 2173,
+        "coverage_all": 0.0,
+        "support_completed": 0.7638888888888888
+      },
+      "legacy_multi": {
+        "completion": 1,
+        "seconds": 51.999,
+        "searches": 3,
+        "model_calls": 8,
+        "tokens": 6843,
+        "coverage_all": 0.6666666666666666,
+        "support_completed": 0.9198717948717949
+      },
+      "new_multi": {
+        "completion": 1,
+        "seconds": 28.62,
+        "searches": 2,
+        "model_calls": 4,
+        "tokens": 3160,
+        "coverage_all": 0.3333333333333333,
+        "support_completed": 1.0
+      }
+    },
+    {
+      "case_id": "H03",
+      "single": {
+        "completion": 1,
+        "seconds": 32.417,
+        "searches": 3,
+        "model_calls": 5,
+        "tokens": 5844,
+        "coverage_all": 0.6666666666666666,
+        "support_completed": 1.0
+      },
+      "legacy_multi": {
+        "completion": 1,
+        "seconds": 50.317,
+        "searches": 3,
+        "model_calls": 8,
+        "tokens": 6843,
+        "coverage_all": 0.3333333333333333,
+        "support_completed": 0.8333333333333334
+      },
+      "new_multi": {
+        "completion": 1,
+        "seconds": 28.629,
+        "searches": 2,
+        "model_calls": 4,
+        "tokens": 2685,
+        "coverage_all": 0.3333333333333333,
+        "support_completed": 0.8333333333333334
+      }
+    },
+    {
+      "case_id": "H04",
+      "single": {
+        "completion": 1,
+        "seconds": 10.434,
+        "searches": 1,
+        "model_calls": 3,
+        "tokens": 2074,
+        "coverage_all": 1.0,
+        "support_completed": 1.0
+      },
+      "legacy_multi": {
+        "completion": 1,
+        "seconds": 44.024,
+        "searches": 3,
+        "model_calls": 8,
+        "tokens": 6277,
+        "coverage_all": 1.0,
+        "support_completed": 0.8452380952380952
+      },
+      "new_multi": {
+        "completion": 1,
+        "seconds": 17.44,
+        "searches": 2,
+        "model_calls": 3,
+        "tokens": 1635,
+        "coverage_all": 0.6666666666666666,
+        "support_completed": 0.8
+      }
+    },
+    {
+      "case_id": "H05",
+      "single": {
+        "completion": 1,
+        "seconds": 14.537,
+        "searches": 1,
+        "model_calls": 3,
+        "tokens": 2207,
+        "coverage_all": 1.0,
+        "support_completed": 0.8944444444444444
+      },
+      "legacy_multi": {
+        "completion": 1,
+        "seconds": 51.874,
+        "searches": 3,
+        "model_calls": 8,
+        "tokens": 6661,
+        "coverage_all": 0.25,
+        "support_completed": 0.6458333333333333
+      },
+      "new_multi": {
+        "completion": 1,
+        "seconds": 29.232,
+        "searches": 2,
+        "model_calls": 4,
+        "tokens": 2927,
+        "coverage_all": 0.75,
+        "support_completed": 0.7386363636363636
+      }
+    },
+    {
+      "case_id": "H06",
+      "single": {
+        "completion": 1,
+        "seconds": 13.01,
+        "searches": 1,
+        "model_calls": 3,
+        "tokens": 2153,
+        "coverage_all": 0.3333333333333333,
+        "support_completed": 0.6428571428571428
+      },
+      "legacy_multi": {
+        "completion": 1,
+        "seconds": 48.107,
+        "searches": 3,
+        "model_calls": 8,
+        "tokens": 6881,
+        "coverage_all": 0.6666666666666666,
+        "support_completed": 0.7638888888888888
+      },
+      "new_multi": {
+        "completion": 1,
+        "seconds": 26.633,
+        "searches": 2,
+        "model_calls": 4,
+        "tokens": 2792,
+        "coverage_all": 0.6666666666666666,
+        "support_completed": 0.75
+      }
+    },
+    {
+      "case_id": "H07",
+      "single": {
+        "completion": 1,
+        "seconds": 13.286,
+        "searches": 1,
+        "model_calls": 3,
+        "tokens": 2067,
+        "coverage_all": 1.0,
+        "support_completed": 0.8571428571428571
+      },
+      "legacy_multi": {
+        "completion": 1,
+        "seconds": 47.834,
+        "searches": 3,
+        "model_calls": 8,
+        "tokens": 6256,
+        "coverage_all": 1.0,
+        "support_completed": 1.0
+      },
+      "new_multi": {
+        "completion": 1,
+        "seconds": 17.681,
+        "searches": 2,
+        "model_calls": 3,
+        "tokens": 1615,
+        "coverage_all": 1.0,
+        "support_completed": 0.8571428571428571
+      }
+    },
+    {
+      "case_id": "H08",
+      "single": {
+        "completion": 1,
+        "seconds": 15.682,
+        "searches": 1,
+        "model_calls": 3,
+        "tokens": 2234,
+        "coverage_all": 0.25,
+        "support_completed": 0.4772727272727273
+      },
+      "legacy_multi": {
+        "completion": 1,
+        "seconds": 60.424,
+        "searches": 3,
+        "model_calls": 8,
+        "tokens": 6942,
+        "coverage_all": 0.5,
+        "support_completed": 0.5192307692307692
+      },
+      "new_multi": {
+        "completion": 1,
+        "seconds": 35.531,
+        "searches": 2,
+        "model_calls": 4,
+        "tokens": 3332,
+        "coverage_all": 0.25,
+        "support_completed": 0.4772727272727273
+      }
+    },
+    {
+      "case_id": "H09",
+      "single": {
+        "completion": 1,
+        "seconds": 11.553,
+        "searches": 1,
+        "model_calls": 3,
+        "tokens": 2115,
+        "coverage_all": 0.6666666666666666,
+        "support_completed": 1.0
+      },
+      "legacy_multi": {
+        "completion": 1,
+        "seconds": 50.512,
+        "searches": 3,
+        "model_calls": 8,
+        "tokens": 6753,
+        "coverage_all": 0.6666666666666666,
+        "support_completed": 0.8660714285714286
+      },
+      "new_multi": {
+        "completion": 1,
+        "seconds": 20.748,
+        "searches": 2,
+        "model_calls": 3,
+        "tokens": 1817,
+        "coverage_all": 0.3333333333333333,
+        "support_completed": 0.875
+      }
+    },
+    {
+      "case_id": "H10",
+      "single": {
+        "completion": 1,
+        "seconds": 12.124,
+        "searches": 1,
+        "model_calls": 3,
+        "tokens": 2053,
+        "coverage_all": 0.8333333333333333,
+        "support_completed": 0.8571428571428571
+      },
+      "legacy_multi": {
+        "completion": 1,
+        "seconds": 53.25,
+        "searches": 3,
+        "model_calls": 8,
+        "tokens": 6356,
+        "coverage_all": 1.0,
+        "support_completed": 0.8819444444444444
+      },
+      "new_multi": {
+        "completion": 1,
+        "seconds": 15.39,
+        "searches": 2,
+        "model_calls": 3,
+        "tokens": 1623,
+        "coverage_all": 1.0,
+        "support_completed": 0.8452380952380952
+      }
+    },
+    {
+      "case_id": "H11",
+      "single": {
+        "completion": 1,
+        "seconds": 11.516,
+        "searches": 1,
+        "model_calls": 3,
+        "tokens": 2082,
+        "coverage_all": 0.0,
+        "support_completed": 0.4017857142857143
+      },
+      "legacy_multi": {
+        "completion": 1,
+        "seconds": 50.057,
+        "searches": 3,
+        "model_calls": 8,
+        "tokens": 6540,
+        "coverage_all": 0.0,
+        "support_completed": 0.42857142857142855
+      },
+      "new_multi": {
+        "completion": 1,
+        "seconds": 17.356,
+        "searches": 2,
+        "model_calls": 3,
+        "tokens": 1747,
+        "coverage_all": 0.0,
+        "support_completed": 0.5
+      }
+    },
+    {
+      "case_id": "H12",
+      "single": {
+        "completion": 1,
+        "seconds": 14.599,
+        "searches": 1,
+        "model_calls": 3,
+        "tokens": 2081,
+        "coverage_all": 0.3333333333333333,
+        "support_completed": 0.5347222222222222
+      },
+      "legacy_multi": {
+        "completion": 1,
+        "seconds": 57.143,
+        "searches": 3,
+        "model_calls": 8,
+        "tokens": 6763,
+        "coverage_all": 0.6666666666666666,
+        "support_completed": 0.5692307692307692
+      },
+      "new_multi": {
+        "completion": 1,
+        "seconds": 34.091,
+        "searches": 2,
+        "model_calls": 4,
+        "tokens": 2847,
+        "coverage_all": 0.5,
+        "support_completed": 0.6428571428571428
+      }
+    }
+  ],
+  "arms": {
+    "single": {
+      "completion": 1,
+      "seconds": 14.38425,
+      "searches": 1.1666666666666667,
+      "model_calls": 3.1666666666666665,
+      "tokens": 2431.0833333333335,
+      "coverage_all": 0.5902777777777778,
+      "support_completed": 0.7857714045214045
+    },
+    "legacy_multi": {
+      "completion": 1,
+      "seconds": 50.83866666666667,
+      "searches": 3,
+      "model_calls": 8,
+      "tokens": 6606.25,
+      "coverage_all": 0.6180555555555556,
+      "support_completed": 0.7686011904761905
+    },
+    "new_multi": {
+      "completion": 1,
+      "seconds": 24.590833333333332,
+      "searches": 2,
+      "model_calls": 3.5833333333333335,
+      "tokens": 2403.0833333333335,
+      "coverage_all": 0.5694444444444444,
+      "support_completed": 0.7766233766233767
+    }
+  },
+  "denominators": {
+    "single": {
+      "attempts": 12,
+      "completed": 12,
+      "attempts_with_complete_tokens": 12,
+      "cases_with_complete_tokens": 12,
+      "cases_for_coverage": 12,
+      "reports_with_scorable_claims": 12,
+      "cases_with_scorable_claims": 12
+    },
+    "legacy_multi": {
+      "attempts": 12,
+      "completed": 12,
+      "attempts_with_complete_tokens": 12,
+      "cases_with_complete_tokens": 12,
+      "cases_for_coverage": 12,
+      "reports_with_scorable_claims": 12,
+      "cases_with_scorable_claims": 12
+    },
+    "new_multi": {
+      "attempts": 12,
+      "completed": 12,
+      "attempts_with_complete_tokens": 12,
+      "cases_with_complete_tokens": 12,
+      "cases_for_coverage": 12,
+      "reports_with_scorable_claims": 12,
+      "cases_with_scorable_claims": 12
+    }
+  },
+  "complete_token_attempts": 36,
+  "paired_case_coverage": {
+    "new_multi_vs_legacy_multi": {
+      "first_arm": "new_multi",
+      "second_arm": "legacy_multi",
+      "mean_delta": -0.048611111111111105,
+      "cases": 12,
+      "wins": 2,
+      "ties": 5,
+      "losses": 5
+    },
+    "new_multi_vs_single": {
+      "first_arm": "new_multi",
+      "second_arm": "single",
+      "mean_delta": -0.02083333333333333,
+      "cases": 12,
+      "wins": 4,
+      "ties": 4,
+      "losses": 4
+    },
+    "legacy_multi_vs_single": {
+      "first_arm": "legacy_multi",
+      "second_arm": "single",
+      "mean_delta": 0.027777777777777776,
+      "cases": 12,
+      "wins": 5,
+      "ties": 4,
+      "losses": 3
+    }
+  }
+}

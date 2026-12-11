@@ -1,0 +1,9 @@
+{
+  "attempts": 24,
+  "successful": 24,
+  "failed": 0,
+  "verified_records": 79,
+  "fallback_reports": 10,
+  "rejected_records": 9,
+  "reports_over_three_calls": 17
+}
