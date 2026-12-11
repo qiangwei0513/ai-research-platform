@@ -67,7 +67,7 @@ def render(data, run, out):
                     f"未生成报告。错误记录为 `{json.dumps(r['error'], ensure_ascii=False)}`。"
                 )
             page.append("")
-        (out / f"{cid}.md").write_text("\n".join(page) + "\n", encoding="utf8")
+        (out / f"{cid}.md").write_text("\n".join(page).rstrip("\n") + "\n", encoding="utf8")
         index.append(f"- [{cid}　{c['question']}]({cid}.md)")
     (out / "README.md").write_text("\n".join(index) + "\n", encoding="utf8")
 

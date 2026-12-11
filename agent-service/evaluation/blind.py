@@ -128,7 +128,7 @@ def prepare(data, run, out, seed=None):
             )
     for reviewer in ("rater1", "rater2"):
         with (out / f"{reviewer}.csv").open("x", encoding="utf-8-sig", newline="") as f:
-            w = csv.writer(f)
+            w = csv.writer(f, lineterminator="\n")
             w.writerow(
                 [
                     "blind_id",
