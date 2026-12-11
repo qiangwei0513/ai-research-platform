@@ -2,6 +2,8 @@ import asyncio
 import json
 import os
 from collections import deque
+from collections.abc import Awaitable, Callable
+from contextvars import ContextVar
 from time import monotonic
 from weakref import WeakKeyDictionary
 from dataclasses import dataclass, field
@@ -13,6 +15,9 @@ from agents import RunContextWrapper, function_tool
 from research.cache import SearchCache, bypass_search_cache, needs_fresh_search, normalize_query, search_cache_key
 from research.telemetry import increment, log_event, measurement, setting
 
+
+# 默认走真实搜索；离线评测只替换本次请求的取数方式。
+search_provider: ContextVar[Callable[[str], Awaitable[dict]] | None] = ContextVar("search_provider", default=None)
 
 _limits = WeakKeyDictionary()
 
@@ -75,6 +80,10 @@ async def fetch_web_results(query: str, *, fresh: bool = False) -> dict:
     query = normalize_query(query)
     if not query:
         raise ValueError("搜索词不能为空")
+
+    provider = search_provider.get()
+    if provider is not None:
+        return await provider(query)
 
     api_key = os.getenv("TAVILY_API_KEY")
     if not api_key:
