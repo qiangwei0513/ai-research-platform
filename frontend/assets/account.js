@@ -365,7 +365,7 @@ const Account = (() => {
         if (!active()) return;
         selectedTask = task;
         renderDetail(task, Array.isArray(records.items) ? records.items : [], Array.isArray(attempts.items) ? attempts.items : []);
-        running = ["queued", "running"].includes(task.status);
+        running = ["queued", "running", "awaiting_review"].includes(task.status);
         if (streaming && running) {
           running = false;
           stopDetailEvents = followTask(id, {
@@ -390,7 +390,7 @@ const Account = (() => {
         total = Number(data.total) || 0;
         const items = Array.isArray(data.items) ? data.items : [];
         renderList(items);
-        running = items.some((task) => ["queued", "running"].includes(task.status));
+        running = items.some((task) => ["queued", "running", "awaiting_review"].includes(task.status));
       }
     } catch (error) {
       if (!active()) return;
