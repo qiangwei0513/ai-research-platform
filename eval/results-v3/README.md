@@ -23,3 +23,5 @@ uv sync --locked
   --rater ../eval/results-v3/ratings/a.csv --rater ../eval/results-v3/ratings/b.csv \
   --out /tmp/topic14-four-way-score.json
 ```
+
+重验编辑采用的原句、候选算式、父消息、旧段归档及替换正文是否出现在成稿中，可在项目根目录执行 `agent-service/.venv/bin/python scripts/audit_v3_edits.py --data eval/holdout-v3 --run eval/results-v3/final`。此核查不连模型、不读评分答案。
